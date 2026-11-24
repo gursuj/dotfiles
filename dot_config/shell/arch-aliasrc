@@ -117,7 +117,8 @@ pac-update() {
     # fi
 
     # clean up
-    yay -Sc && yay -Yc
+    # skip on failure: keeps downloaded pkgs for retry
+    (( failed )) || { yay -Sc && yay -Yc; }
 
     # leftover partial/interrupted downloads pacman fails to clean itself.
     # these are alpm-owned dirs (mode 700), not files, so need sudo + rm -rf
