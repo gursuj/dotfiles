@@ -1137,3 +1137,13 @@ on Omarchy" via `DesktopPlatformSupport.kt`. 14.0.0 checked three signals (os-re
   file, run `metrolist-launch 2>&1 | grep -i "does not run"`; if it prints, extract the AppImage and
   `strings` `DesktopPlatformSupportKt.class` in `desktopApp-jvm-*.jar` for the new signal.
 - Open: `DesktopCredentials ... read-back mismatch` in the log, probably keyring, login may not persist.
+
+## cch hides automated sessions via tracked config (2026-11-25)
+
+`cs`/`cl` (`ch search`/`ch ls`) were flooded by herdr auto-namer sessions. Fix lives in the
+gursuj/cch fork (`~/.cache/cch-src`, origin now SSH): new `excludeFirstMsg` config key (case-insensitive
+first-message prefixes) plus `ch config add|rm <listKey> <value>`. Config tracked as
+`dot_config/cch/config.json` (`excludeDirs` has `auto-namer`, `excludeFirstMsg` has "This is recent
+terminal output from"). `ch config add` edits the applied file, so run `chezmoi add
+~/.config/cch/config.json` afterwards or the change is lost on next apply. Needs the fork build
+(`35-cch-install.sh`) to take effect on other machines; push the fork first.

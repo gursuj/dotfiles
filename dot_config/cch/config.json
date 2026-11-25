@@ -1,0 +1,9 @@
+{
+  "excludeDirs": [
+    "claude-mem",
+    "auto-namer"
+  ],
+  "excludeFirstMsg": [
+    "This is recent terminal output from"
+  ]
+}
