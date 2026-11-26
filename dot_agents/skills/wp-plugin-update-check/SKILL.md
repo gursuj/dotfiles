@@ -123,20 +123,42 @@ Flag anything describing: white screen / fatal error after update, conflicts wit
 
 ---
 
-## Step 5: Compatibility surface (site-specific — ask, don't assume)
+## Step 5: Site usage filter (client context first, then code)
 
-This is the part that can't be generalised from the plugin's own history. Ask the user (or infer from the plugin list already gathered) what else is active on the site:
+Steps 3–4 produce a pile of changelog lines and regression reports. Most won't touch this site. Only report what is *likely to break here*. Decide that by checking what the site actually uses, in this order. Do not ask the user what's installed if the answer is in the client context or code.
 
-- Page builder (Elementor, Divi, Bricks, etc.)
-- Caching / performance plugin
-- SEO plugin
-- Any custom code or must-use plugins known to hook into this plugin
+**5a. Client context first** (if a WPC OS client folder is linked, e.g. via `CLAUDE.local.md` or the project CLAUDE.md):
+- `code/tech-stack.md` (plugins and purpose, integrations, PHP/WP versions, caching config)
+- `code/critical-paths.md` (what must never break, past incidents)
+- `code/features.md`, `code/lessons.md`, `snapshot.md` (what was built, gotchas, what the client does not want)
 
-Cross-reference known conflicts from Step 4's search results against this specific stack. A regression report that only affects Elementor users is irrelevant to a site running Bricks, and shouldn't inflate that site's risk tier.
+Pull out: which plugin features are in use, which are deliberately off (e.g. a cache plugin's Delay JS), the PHP version, and which plugins feed a critical path.
+
+**5b. Then code**, to confirm or fill gaps. For each plugin with a pending update, and each changelog item or regression report that looks relevant, search the theme, custom plugins and mu-plugins for:
+- the plugin's functions, classes, hooks, filters, shortcodes, blocks, REST routes, options and constants
+- the specific feature the changelog line is about (e.g. a "Fix: X field type" line only matters if that field type is used)
+- if WP-CLI/DB access is available, settings that gate the feature (e.g. an option that is off means the bug can't trigger)
+
+**Local, staging and live can differ.** A local checkout (or a staging copy) may be well behind live in plugin versions, content, settings, and even which plugins are installed. So never use the local install as the source of truth for what is on live: not its plugin list, its versions, its DB settings or its content. The user's pasted plugin list (live or network admin) decides what is installed and which versions. Code in the repo only shows how the theme and custom plugins *call* a plugin; it can't prove the plugin's current live version or settings. If a code check depends on local plugin files (e.g. diffing the installed version's API against the target), say so, and treat the result as "code-level only, live version unverified".
+
+Treat a finding as **in scope** only if the site uses the feature, hook or setting it touches, or the plugin's change hits a critical path, the PHP/WP version in use, or another active plugin on the stack (page builder, cache, SEO, consent). Otherwise it is **out of scope**.
+
+If neither context nor code can confirm usage, never assume used and never assume unused. For any plugin that is **active** on the site but whose usage can't be confirmed from client context or code, **ask the user** before finalising the report. Batch every such plugin into one question, each with the specific feature in doubt (e.g. "Is Broadcast used to push content between subsites? Nothing in the code or context mentions it."). Skip this for inactive plugins and for plugins where context or code already answers it. If the user can't answer, mark that plugin "usage unconfirmed" in the output rather than guessing.
+
+**Don't over-filter security:** a CVE stays in the report either way (it can be exploited without the site "using" the feature), but note whether the vulnerable feature or setting is actually used here, since that drives urgency.
 
 ---
 
 ## Step 6: Output — severity-tiered recommendation
+
+**Only list things likely to break on this site.** Per plugin, show:
+- the tier,
+- each in-scope risk (Step 5) with the evidence: which file/setting/feature uses it, or which critical path it hits,
+- CVEs, with whether the vulnerable feature is used here.
+
+Do not list out-of-scope changelog items, new features nobody uses, or regression reports for stacks the site doesn't run. Collapse them into one line per plugin at most: "No site-specific break risk found (checked: tech-stack.md, code for X)". Plugins with nothing in scope get a single line, not a section. If a plugin adds a new default behaviour that fires on its own (e.g. emails, tracking, an exposed API endpoint), that counts as in scope even though the site never used it before.
+
+Keep the Step 1 summary (how many plugins were genuinely current) to one line.
 
 For each plugin, give one of:
 
