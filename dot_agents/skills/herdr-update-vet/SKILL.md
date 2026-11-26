@@ -37,10 +37,10 @@ Why: herdr-app has no way to turn auto-update off (upstream issue herdrdev/herdr
 - Extract with `$env:SystemRoot\System32\tar.exe -xzf` into another new dir. Do not use Git's tar.
 - List the tree. Expected: `herdr-app\herdr-app.exe`, `herdr-app.svg`, `LICENSE`, `THIRD-PARTY-NOTICES`. Flag any `.ps1`, `.bat`, `.cmd`, `.vbs`, `.js`, extra `.dll`, or anything new compared with the installed folder.
 - `Get-AuthenticodeSignature <scratch>\herdr-app\herdr-app.exe | fl Status,SignerCertificate,TimeStamperCertificate`
-  - Compare against `herdr-pinned-signer.md` in this skill's folder. Match on subject and issuer prefix. Do not match on thumbprint: Herdr's certificates last about 3 days, so it changes every release.
-  - `Valid`, subject and issuer match, and the file shows an approval: pass.
-  - Pin file has no approval yet, or no match and no earlier record: report the subject, issuer and thumbprint as "first time seen" for the user to approve. Do not edit the pin file.
-  - `NotSigned`, `HashMismatch`, or a subject or issuer that differs from an approved pin: HOLD.
+  - Compare against "Known signer" at the end of this file. Match on subject and issuer prefix only. Do not use the thumbprint: Herdr's certificates last about 3 days, so it changes every release.
+  - `Valid`, subject and issuer match, and the section shows an approval: pass.
+  - No approval recorded yet, or no match: report the subject and issuer as "first time seen" for the user to approve. Never edit this file yourself.
+  - `NotSigned`, `HashMismatch`, or a subject or issuer that differs from the approved signer: HOLD.
 - Defender: `& "$env:ProgramFiles\Windows Defender\MpCmdRun.exe" -Scan -ScanType 3 -File <scratch>\herdr-app`. Report the result.
 - Hash lookup only, if the user allows: `https://www.virustotal.com/gui/file/<sha256>`.
 
@@ -74,3 +74,14 @@ Output a short table: check, result (PASS, FAIL, NOT CHECKED), evidence. Then:
 - To apply a PASS: the user downloads `install.ps1`, checks its hash, reads it, and runs it by hand. Never `irm | iex`. Remind them that the auto-updater may fetch a newer version unless `releases.herdr.dev` is blocked.
 
 End with one concrete next action for the user.
+
+## Known signer
+
+Only the user edits this section, after approving a first sighting. Agents never do.
+
+- Status: NOT YET APPROVED. The candidate below was seen on the app (0.1.10 to 0.1.18) and core 0.1.22, 2026-11-26. Until approval is filled in, report it as "first time seen".
+- Subject: `CN=herdr, O=herdr, L=Wilmington, S=Delaware, C=US`
+- Issuer starts with: `CN=Microsoft ID Verified CS AOC CA` (the trailing number rotates)
+- Signature: `Valid`, with a Microsoft timestamp
+- Not signed by this identity: the installed Herdr TUI (`herdr.exe`) is unsigned. Its pipeline is separate.
+- Approved by / on / against version: (user fills in)
