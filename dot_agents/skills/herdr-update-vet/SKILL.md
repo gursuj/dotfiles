@@ -37,9 +37,10 @@ Why: herdr-app has no way to turn auto-update off (upstream issue herdrdev/herdr
 - Extract with `$env:SystemRoot\System32\tar.exe -xzf` into another new dir. Do not use Git's tar.
 - List the tree. Expected: `herdr-app\herdr-app.exe`, `herdr-app.svg`, `LICENSE`, `THIRD-PARTY-NOTICES`. Flag any `.ps1`, `.bat`, `.cmd`, `.vbs`, `.js`, extra `.dll`, or anything new compared with the installed folder.
 - `Get-AuthenticodeSignature <scratch>\herdr-app\herdr-app.exe | fl Status,SignerCertificate,TimeStamperCertificate`
-  - `Valid` and a signer matching a previously approved one: pass.
-  - First time seen: report the signer subject and thumbprint so the user can approve and pin it.
-  - `NotSigned`, `HashMismatch` or a changed signer: HOLD.
+  - Compare against `herdr-pinned-signer.md` in this skill's folder. Match on subject and issuer prefix. Do not match on thumbprint: Herdr's certificates last about 3 days, so it changes every release.
+  - `Valid`, subject and issuer match, and the file shows an approval: pass.
+  - Pin file has no approval yet, or no match and no earlier record: report the subject, issuer and thumbprint as "first time seen" for the user to approve. Do not edit the pin file.
+  - `NotSigned`, `HashMismatch`, or a subject or issuer that differs from an approved pin: HOLD.
 - Defender: `& "$env:ProgramFiles\Windows Defender\MpCmdRun.exe" -Scan -ScanType 3 -File <scratch>\herdr-app`. Report the result.
 - Hash lookup only, if the user allows: `https://www.virustotal.com/gui/file/<sha256>`.
 
