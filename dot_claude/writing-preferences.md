@@ -60,8 +60,8 @@ start, don't draft and then rewrite.
 - Soften decisive verdicts on other people's tickets/work: "I think this can
   be closed" over "I'd close this as worksforme" — the latter is presumptuous
   when it's not yours to close.
-- Formal WPC comms: address Nirmal as "Hello Nirmal ji", not "Hey" — the "ji"
-  suffix is standard at WPC for Nepali team members and conveys respect. The
+- Formal WPC comms: address a Nepali team member as "Hello <Name> ji", not
+  "Hey" — the "ji" suffix is standard at WPC and conveys respect. The
   same applies to anyone named in the body ("<Name> ji"), not only the
   salutation.
 - Credit people by name for what they did (built it, reviewed the MR). Plain
