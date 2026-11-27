@@ -9,8 +9,9 @@ sanitise tridactyllocal tridactylsync
 bind J tabnext
 bind K tabprev
 
-" Stop pages stealing focus on load (vimium grabBackFocus).
-set allowautofocus false
+" Allow pages to autofocus (Tridactyl default). Was false (vimium grabBackFocus), but it
+" broke terminals and editors. Use `seturl <pattern> allowautofocus false` for focus thieves.
+set allowautofocus true
 
 " Give binds back to Firefox 
 unbind <C-e>
@@ -93,8 +94,6 @@ command bla js -d~ (h => tri.excmds.blacklistadd(h).then(() => tri.excmds.unbind
 command blr js -d~ (h => tri.excmds.autocmddelete("DocStart", h).then(() => tri.excmds.reseturl(h, "--mode=ignore", "<Escape>")).then(() => tri.excmds.mode("normal")))(JS_ARGS[1] || location.hostname)~
 bind ,b current_url bla
 
-" cPanel terminal (host, port, cpsess number and theme all vary): ignore mode, no Esc exit,
-" and autofocus allowed so the terminal gets keyboard focus on load.
+" cPanel terminal (host, port, cpsess number and theme all vary): ignore mode, no Esc exit.
 blacklistadd /frontend/[^/]+/terminal/
 unbindurl /frontend/[^/]+/terminal/ --mode=ignore <Escape>
-seturl /frontend/[^/]+/terminal/ allowautofocus true
