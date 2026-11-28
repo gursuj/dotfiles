@@ -13,6 +13,7 @@
 #      bar.layout.left/right         -- sujal.workspaces and sujal.monitor
 #                                       instead of the first-party widgets they
 #                                       were cloned from
+#      bar.layout.centerEnd          -- omarchy.media removed (media widget off)
 #    This is a run_onchange script: it re-runs when its content changes, not when
 #    the user edits the bar, so a deliberate bar change sticks until the next
 #    edit here.
@@ -43,6 +44,7 @@ patch_shell_json() {
         | swap_id("omarchy.workspaces"; "sujal.workspaces") | ensure_id("sujal.workspaces"))
     | .bar.layout.right = ((.bar.layout.right // [])
         | swap_id("omarchy.monitor"; "sujal.monitor") | ensure_id("sujal.monitor"))
+    | .bar.layout |= with_entries(.value |= (if type == "array" then map(select(.id != "omarchy.media")) else . end))
   ' "$shell_json" > "$tmp"
 
   if cmp -s "$tmp" "$shell_json"; then
