@@ -29,7 +29,9 @@ o.bind("SUPER + SHIFT + C", "Close window", hl.dsp.window.close())
 -- the IdeaPad's SUPER+F "maximize" lands on SHIFT+F. That frees the file
 -- manager, which moves to E (was the HEY web app).
 o.rebind("SUPER + SHIFT + F", "Maximize window", hl.dsp.window.fullscreen({ mode = "maximized" }))
-o.rebind("SUPER + E", "File manager", { omarchy = "nautilus" })
+-- Omarchy's "files" launcher is folio (and "nautilus" is just an alias to it), so exec Nautilus directly.
+o.rebind("SUPER + E", "File manager", hl.dsp.exec_cmd("setsid uwsm-app -- nautilus --new-window"))
+o.rebind("SUPER + ALT + SHIFT + F", "File manager (cwd)", hl.dsp.exec_cmd("setsid uwsm-app -- nautilus --new-window \"$(omarchy-cmd-terminal-cwd)\""))
 -- SUPER+T (float toggle) and SUPER+P (pseudo) stay Omarchy's.
 
 ---------------------------------------------------------------
