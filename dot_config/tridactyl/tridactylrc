@@ -87,6 +87,10 @@ bind W tabdetach
 " Free Ctrl-F so it reaches the browser/page instead of Tridactyl.
 unbind <C-f>
 
+" Don't auto-enter visual mode when text gets selected (find-bar match, Ctrl-F, /).
+" Manual entry still works: `:mode visual`.
+set visualenterauto false
+
 " :bla [host] blacklists a site (default: current hostname) and enters ignore mode now, no reload.
 " It also unbinds Esc in ignore mode for that site, so only S-Esc / S-Insert exit there.
 " :blr [host] undoes it. Esc is dead on a blacklisted page, so press S-Esc first to reach the cmdline.
