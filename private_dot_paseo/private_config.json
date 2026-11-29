@@ -11,7 +11,7 @@
       ]
     },
     "relay": {
-      "enabled": false
+      "enabled": true
     }
   },
   "app": {
@@ -39,6 +39,9 @@
         "enabled": false
       },
       "copilot": {
+        "enabled": false
+      },
+      "pi": {
         "enabled": false
       }
     }

@@ -1194,3 +1194,13 @@ the `nautilus` package when it runs. `bindings.lua` still execs `nautilus` direc
 prefers it, and Omarchy's `files` launcher resolves to Folio), and Nautilus is the
 `inode/directory` default. It is installed here today, but a future update could remove it, and
 the binds would then fail without any config error. `AGENTS.md` step 5 is the check.
+
+## Paseo: hide unused providers, relay is on for mobile (2026-11-29)
+
+The "Import session" menu shows "Could not load" warnings for any enabled provider whose CLI is
+missing (Codex, Copilot). Fix: `agents.providers.<id>.enabled = false` in `~/.paseo/config.json`
+(same mechanism that keeps `omp` hidden by default). Set for `codex`, `copilot`, `pi`. `pi`
+(`pi-coding-agent`) was uninstalled with its `~/.pi` data, since nothing depended on it.
+`antigravity` and `muse` also report `unavailable`; disable them the same way if they warn.
+`daemon.relay.enabled` is `true` on purpose: it lets the Paseo mobile app connect. Don't flip it
+back to `false` when merging a stale copy.
