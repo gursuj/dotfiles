@@ -5,6 +5,16 @@
     "mcp": {
       "injectIntoAgents": true
     },
+    "agentProfiles": [
+      {
+        "id": "agent_profile_mx1ln8v9_xfbxcstia2k",
+        "name": "OpenCod DeepSeek V4.1 Flash",
+        "provider": "opencode",
+        "model": "deepseek/deepseek-flash",
+        "modeId": "build",
+        "thinkingOptionId": "high"
+      }
+    ],
     "cors": {
       "allowedOrigins": [
         "https://app.paseo.sh"
