@@ -363,15 +363,23 @@ o.bind("SUPER + SHIFT + L", "Resize right", hl.dsp.window.resize({ x = 100,  y =
 o.bind("SUPER + SHIFT + J", "Resize down",  hl.dsp.window.resize({ x = 0,    y = 100, relative = true }))
 o.bind("SUPER + SHIFT + K", "Resize up",    hl.dsp.window.resize({ x = 0,    y = -100, relative = true }))
 
+-- Omarchy binds the same physical keys by keycode for window resizing
+-- (SUPER[+SHIFT] + code:20/21 = minus/equal). A keysym bind does not replace a
+-- code bind, so both would fire; release the code binds first.
+hl.unbind("SUPER + code:20")
+hl.unbind("SUPER + code:21")
+hl.unbind("SUPER + SHIFT + code:20")
+hl.unbind("SUPER + SHIFT + code:21")
+
 o.bind("SUPER + EQUAL",     "Volume up",   "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%+", { locked = true })
 o.bind("SUPER + MINUS",     "Volume down", "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-", { locked = true })
 o.bind("SUPER + SHIFT + EQUAL", "Brightness up",   "brightnessctl s 8%+", { locked = true })
 o.bind("SUPER + SHIFT + MINUS", "Brightness down", "brightnessctl s 8%-", { locked = true })
 
 -- External monitor (BenQ GW2270, DDC/CI). Needs ddcutil + i2c-dev + i2c group.
--- Omarchy already uses CTRL+XF86* for the keyboard backlight, hence CTRL+SHIFT
--- (coarse) and SUPER (fine) here. --sn pins this specific monitor; --noverify
--- keeps each press fast instead of probing every bus.
+-- CTRL+XF86* (coarse, repeating; replaces Omarchy's keyboard-backlight bind)
+-- and SUPER+XF86* (fine). --sn pins this specific monitor; --noverify keeps
+-- each press fast instead of probing every bus.
 local benq_sn = "3BG00085019"
 -- CTRL + brightness: Omarchy binds these to the keyboard backlight (its macOS
 -- convention). On the T14 the external panel is what we want on those keys; the
@@ -391,8 +399,6 @@ hl.unbind("CTRL + XF86MonBrightnessDown")
 o.bind("CTRL + XF86MonBrightnessUp",   "External brightness up",   "ddcutil --sn " .. benq_sn .. " --noverify setvcp 10 + 8", { locked = true, repeating = true })
 o.bind("CTRL + XF86MonBrightnessDown", "External brightness down", "ddcutil --sn " .. benq_sn .. " --noverify setvcp 10 - 8", { locked = true, repeating = true })
 
-o.bind("CTRL + SHIFT + XF86MonBrightnessUp",   "External brightness up",   "ddcutil --sn " .. benq_sn .. " --noverify setvcp 10 + 8", { locked = true })
-o.bind("CTRL + SHIFT + XF86MonBrightnessDown", "External brightness down", "ddcutil --sn " .. benq_sn .. " --noverify setvcp 10 - 8", { locked = true })
 o.bind("SUPER + XF86MonBrightnessUp",   "External brightness up fine",   "ddcutil --sn " .. benq_sn .. " --noverify setvcp 10 + 2", { locked = true })
 o.bind("SUPER + XF86MonBrightnessDown", "External brightness down fine", "ddcutil --sn " .. benq_sn .. " --noverify setvcp 10 - 2", { locked = true })
 
@@ -414,7 +420,8 @@ o.bind("SUPER + BRACKETLEFT",  "Previous track", { ipc = "media.previous" },  { 
 o.bind("SUPER + BACKSLASH",    "Play/pause",     { ipc = "media.playPause" }, { locked = true })
 
 
-o.bind("SUPER + PERIOD", "Emoji picker", "rofimoji -r '' -a type copy")
+-- Omarchy's own emoji panel (its default is SUPER+CTRL+E); rofimoji is not installed.
+o.bind("SUPER + PERIOD", "Emojis", { panel = "omarchy.emojis" })
 
 ---------------------------------------------------------------
 -- screenshots

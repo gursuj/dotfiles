@@ -435,14 +435,15 @@ this branch the monolith was deleted (`git rm`; it still exists on `main` and in
 the five user modules were re-created from Omarchy's copies with the personal deltas layered
 on top. Concretely: binds are `o.rebind`/`o.bind` over Omarchy's set instead of a full keymap,
 colours/gaps come from Omarchy's theme, idle/lock/paper moved to `shell.json` (hypridle,
-hyprlock and hyprpaper are not installed here), and `hyprland.lua` itself is ignored by
-chezmoi because replacing it kills every default at once. Expect *fewer* lines, not a port.
+hyprlock and hyprpaper are not installed here), and `hyprland.lua` is Omarchy's template with two
+personal lines (tracked from 2026-11-29; see AGENTS.md for the upstream-diff routine). Expect *fewer* lines, not a port.
 
 
 - Tracked: `dot_config/hypr/{bindings,looknfeel,autostart,monitors}.lua` +
-  `hyprsunset.conf`. Ignored: `.config/hypr/hyprland.lua` — it is omarchy's entry point
-  (`dofile bootstrap` → `require default.hypr.omarchy` → `require hypr.*`), so replacing it
-  kills every default, toggle and bar binding at once.
+  `hyprsunset.conf`. `hyprland.lua` is omarchy's entry point (`dofile bootstrap` →
+  `require default.hypr.omarchy` → `require hypr.*`); it was ignored at first, now tracked in
+  full (2026-11-29) so a fresh T14 gets its two personal lines. Replacing it with a stale copy
+  kills every default at once, hence the diff routine in AGENTS.md.
 - The IdeaPad's monolith (`hyprland.lua`, `hypridle/hyprlock/hyprpaper.conf`,
   `new-example-hyprland.conf`, `old-hyprland.conf`) was deleted on this branch; `main` and
   git history still have it. hypridle/hyprlock/hyprpaper aren't installed on the t14 at all —
@@ -455,11 +456,8 @@ chezmoi because replacing it kills every default at once. Expect *fewer* lines, 
 - `o.rebind`/`o.bind` with a command string is wrapped in `exec_cmd`, and `{ tui = ... }` /
   `{ omarchy = ... }` tables are translated by `helpers.lua` — so omarchy's own idioms work
   in `bindings.lua` too.
-- Resolved mapping (IdeaPad → t14): `Q` terminal (close stays on `W`, plus `SHIFT+C`);
-  `SHIFT+F` maximize; `E` file manager; `SHIFT+M` exit (uwsm ends the session to SDDM, not a
-  tty); `H/J/K/L` focus with split/layout moved to `SHIFT+V` / `ALT+V`; `TAB` last window
-  (workspace paging on `CTRL+TAB`); `A`/`D` + `SHIFT` workspace/window to monitor, which
-  costs omarchy's "select all"; PiP on `ALT+P`; screenshots stay omarchy's `PRINT`.
+- The IdeaPad → t14 key mapping is not recorded here (it drifts); `bindings.lua` and its
+  comments are the source of truth. `SHIFT+M` exit under uwsm ends the session to SDDM, not a tty.
 - **The desk keyboard has no arrow keys** — that is why monitor movement migrated from arrows
   to `A`/`D`, and it must stay that way when editing binds.
 - `hyprctl dispatch exec <cmd>` is broken on Hyprland 0.56's Lua config (`')' expected near
@@ -515,13 +513,17 @@ chezmoi because replacing it kills every default at once. Expect *fewer* lines, 
   second bind on the same physical key. Symptom: `SUPER+1..3` stopped switching workspaces
   entirely, while `hyprctl -j binds` looked fine except for two entries per key (one with
   `key: "1"`, one with `key: ""`).
-- Fix that shipped: leave the digits to Omarchy and set Hyprland's own
+- First fix: leave the digits to Omarchy and set Hyprland's own
   `hl.config({ binds = { workspace_back_and_forth = true } })` in `looknfeel.lua` — pressing the
-  already-active workspace jumps to the last focused one, no Lua callback involved. A
-  hand-written callback reading `hl.get_active_workspace()` / `hl.get_last_workspace()` was
-  tried first and never switched anything, so prefer the native option.
-- When auditing binds, match on `description`, not on `key`: keycode-bound entries report
-  `key: ""` and `keycode: 0` in `hyprctl -j binds` JSON, which makes them look absent.
+  already-active workspace jumps to the last focused one. A callback reading
+  `hl.get_active_workspace()` / `hl.get_last_workspace()` never switched anything. The digits
+  were later rebound again (occupied-slot focus), this time by `code:` so they replace Omarchy's.
+- **The same trap hit volume/brightness (2026-11-29).** `SUPER+EQUAL`/`MINUS` (and `+SHIFT`) were
+  keysym binds sitting beside Omarchy's `SUPER+code:21`/`code:20` resize binds, so each press ran
+  both. `hl.unbind("SUPER + code:20")` etc. before the bind fixes it. Nothing reports it.
+- When auditing binds for duplicates, group by (modmask, `key` **or** `keycode`): a code bind has
+  `key: ""` and a populated `keycode`, a keysym bind the reverse, so grouping on `key` alone
+  never pairs them.
 
 ### Cloning omarchy's lock screen: works, with two traps
 
@@ -1093,8 +1095,7 @@ become 2 when free. `~/.config/hypr/monitor-workspaces-patch.lua` (tracked) text
 one call at load time and falls back to the stock file, with a stderr warning, if upstream
 changes the line. Replug still restores 12 (the merged state is untouched).
 
-**Not tracked, by design:** `hyprland.lua` is in `.chezmoiignore` (Omarchy's entry point), so
-the line that loads the patch is a manual step on a fresh T14, before `require("default.hypr.omarchy")`:
+`hyprland.lua` (tracked since 2026-11-29) loads the patch before `require("default.hypr.omarchy")`:
 
 ```lua
 require("hypr.monitor-workspaces-patch")
@@ -1102,7 +1103,7 @@ require("hypr.monitor-workspaces-patch")
 
 Without it the patch silently does nothing. Collision (slot already populated on the panel)
 falls back to append, so the old behaviour returns in that case only.
-Same pass: `SUPER+SHIFT+N` now sends a window to the slot's populated workspace on any
+Same pass: moving a window to a numbered slot goes to the slot's populated workspace on any
 monitor (shared `occupied_slot_id` with the focus bind), so a slot can't become two
 populated workspaces.
 

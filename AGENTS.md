@@ -13,3 +13,23 @@ repo root with no `dot_` prefix — chezmoi's naming convention would otherwise 
 `apply` them straight into `$HOME` (e.g. `~/AGENTS.md`). They're repo-only docs, not
 dotfiles to deploy, so all five are listed in `.chezmoiignore`. Add any future root-level
 doc file there too, or it'll get applied somewhere it shouldn't.
+
+## Omarchy-owned hypr entry point (`dot_config/hypr/hyprland.lua`)
+
+Tracked in full. It is Omarchy's shipped template
+(`/usr/share/omarchy/config/hypr/hyprland.lua`, rewritten by pacman on every Omarchy
+update) plus two personal lines: `omarchy_default_gestures = false` and
+`require("hypr.monitor-workspaces-patch")`. Omarchy never rewrites the live
+`~/.config/hypr/hyprland.lua` itself, but its migrations
+(`/usr/share/omarchy/migrations/`) patch it in place. So it drifts from both sides.
+
+When the user asks about upstream Hyprland changes, after an Omarchy update, or before
+any `chezmoi apply` that touches this file:
+
+1. Upstream template vs tracked copy: `diff /usr/share/omarchy/config/hypr/hyprland.lua dot_config/hypr/hyprland.lua`.
+   Expected: only the two personal lines (plus a dropped commented gestures example).
+   Anything else is an upstream change. Summarise it for the user and merge it by hand.
+2. Live vs tracked (catches migrations): `chezmoi diff -- ~/.config/hypr/hyprland.lua`.
+   If the live file is the newer one, `chezmoi add ~/.config/hypr/hyprland.lua`.
+3. Never `chezmoi apply` this file before steps 1 and 2: it would revert a migration's edit.
+4. Recent upstream user-side changes: `ls -t /usr/share/omarchy/migrations | head`.

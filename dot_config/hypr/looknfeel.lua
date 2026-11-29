@@ -25,10 +25,9 @@ hl.config({
   -- the *focused* window, so middle-clicking a terminal on a special/scratchpad
   -- workspace pasted into whatever window sat behind it. Off => the click
   -- reaches the client and Ghostty's own middle-click-action decides.
-  -- The IdeaPad could fullscreen a pinned window (the PiP case); Omarchy
-  -- ships this off, so `f` in a pinned mpv did nothing. (Kept in the `binds`
-  -- table above: a second `binds = {}` key in this same table literal silently
-  -- replaces the first, which is how workspace_back_and_forth went missing.)
+  -- (Keep every `binds` option in the one table above: a second `binds = {}`
+  -- key in this same table literal silently replaces the first, which is how
+  -- workspace_back_and_forth went missing.)
   misc = {
     middle_click_paste = false,
     -- Window swallowing, as on the IdeaPad: opening a terminal from a GUI app

@@ -116,12 +116,7 @@ scripts/wpc-push.ps1
 # is the old hand-built one and would replace all of that wholesale. Deliberately
 # not deployed while LazyVim is being tried -- see learnings.md.
 .config/nvim
-# hyprland.lua is Omarchy's entry point (it pulls in default.hypr.* plus the
-# user files below). Tracked here only if you accept syncing it by hand against
-# Omarchy releases -- deliberately left to the package for now. The user-owned
-# files next to it (bindings/looknfeel/autostart/monitors/hyprsunset.conf) are
-# tracked and do deploy.
-.config/hypr/hyprland.lua
+# hyprland.lua (Omarchy's entry point) IS tracked; see AGENTS.md for the upstream-diff routine.
 {{ end }}
 
 {{ if ne .machine_kind "wpc" }}
