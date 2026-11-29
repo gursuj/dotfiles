@@ -43,6 +43,7 @@ video/quicktime=mpv.desktop
 video/webm=mpv.desktop
 x-scheme-handler/mindwtr=mindwtr-handler.desktop
 x-scheme-handler/claude-cli=claude-code-url-handler.desktop
+x-scheme-handler/defguard=defguard-client-handler.desktop
 
 # Added from Omarchy's default list (2026-11-15). Entries above win on conflict;
 # handlers that aren't installed were left out.
