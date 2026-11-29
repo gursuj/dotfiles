@@ -85,6 +85,14 @@ scripts/wpc-push.ps1
 # and the t14's systemd --user autostart, so not for vps/windows either.
 .local/bin/omarchy-battery-notify
 .config/systemd/user/omarchy-battery-notify.service
+# Omarchy idle/lock stack: the swayidle helper (ThinkPad LED + panel names, this box's
+# timings), its unit, the HDMI lock guard (HDMI-A-1 + BenQ workaround) and the
+# ~/.config/omarchy plugins/theme templates are all t14/Omarchy specific. The matching
+# run_onchange_after_45 script renders empty on other kinds.
+.local/bin/omarchy-idle
+.config/systemd/user/swayidle.service
+.local/bin/omarchy-hdmi-lockguard
+.config/omarchy
 # Metrolist Omarchy-block workaround (bwrap launcher, fake os-release, desktop entries) --
 # see learnings.md. Desktop/Omarchy only.
 .local/bin/metrolist-launch

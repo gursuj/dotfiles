@@ -13,14 +13,16 @@ SITE_NAME="${1:?Usage: wpl <site-name> <wp-cli-args...>}"
 shift
 
 SITES_JSON="$HOME/.config/Local/sites.json"
-RUN_ID=$(python3 -c "
+# Site name and sites.json path go in via argv, never spliced into the Python
+# source: a name like "Bob's Site" would break the snippet (or inject code).
+RUN_ID=$(python3 -c '
 import json, sys
-d = json.load(open('$SITES_JSON'))
+d = json.load(open(sys.argv[1]))
 for k, v in d.items():
-    if v.get('name') == '$SITE_NAME':
+    if v.get("name") == sys.argv[2]:
         print(k)
         break
-")
+' "$SITES_JSON" "$SITE_NAME")
 
 if [ -z "$RUN_ID" ]; then
     echo "No Local site named '$SITE_NAME' found in $SITES_JSON" >&2
@@ -31,14 +33,14 @@ RUN_DIR="$HOME/.config/Local/run/$RUN_ID"
 PHP_INI="$RUN_DIR/conf/php/php.ini"
 
 # Resolve docroot via sites.json path + /app/public
-SITE_PATH=$(python3 -c "
-import json, os
-d = json.load(open('$SITES_JSON'))
+SITE_PATH=$(python3 -c '
+import json, os, sys
+d = json.load(open(sys.argv[1]))
 for k, v in d.items():
-    if v.get('name') == '$SITE_NAME':
-        print(os.path.expanduser(v['path']))
+    if v.get("name") == sys.argv[2]:
+        print(os.path.expanduser(v["path"]))
         break
-")
+' "$SITES_JSON" "$SITE_NAME")
 DOCROOT="$SITE_PATH/app/public"
 
 if [ ! -f "$PHP_INI" ]; then
@@ -71,7 +73,13 @@ if [ -n "$MYSQLD_PID" ]; then
     MYSQL_BIN="$MYSQL_VERSION_DIR/bin/linux/bin"
 fi
 
-WP_CLI_PATH="$(command -v wp)"
+# Under set -e a bare failing `$(command -v wp)` would exit with no message, so
+# swallow it here and check explicitly.
+WP_CLI_PATH="$(command -v wp || true)"
+if [ -z "$WP_CLI_PATH" ]; then
+    echo "wpl: wp-cli (wp) not found on PATH" >&2
+    exit 127
+fi
 PREPEND="$(dirname "$(readlink -f "$0")")/unset-ld-library-path.php"
 
 cd "$DOCROOT"
@@ -82,4 +90,6 @@ cd "$DOCROOT"
 # mysql aren't on host PATH at all). MYSQL_UNIX_PORT points those tools at
 # the site's actual socket — DB_HOST is 'localhost' so they'd otherwise fall
 # back to the compiled-in default /tmp/mysql.sock and fail to connect.
-PATH="$MYSQL_BIN:$PATH" MYSQL_UNIX_PORT="$MYSQL_SOCK" LD_LIBRARY_PATH="$LIBS" "$PHP_BIN" -d auto_prepend_file="$PREPEND" -c "$PHP_INI" "$WP_CLI_PATH" --path=. "$@"
+# ${MYSQL_BIN:+$MYSQL_BIN:} avoids a leading ":" when MYSQL_BIN is empty: an empty
+# PATH entry means the current directory, and this has cd'd into the site docroot.
+PATH="${MYSQL_BIN:+$MYSQL_BIN:}$PATH" MYSQL_UNIX_PORT="$MYSQL_SOCK" LD_LIBRARY_PATH="$LIBS" "$PHP_BIN" -d auto_prepend_file="$PREPEND" -c "$PHP_INI" "$WP_CLI_PATH" --path=. "$@"

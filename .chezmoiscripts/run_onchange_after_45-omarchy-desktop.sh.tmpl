@@ -1,6 +1,11 @@
+{{ if eq .machine_kind "t14" -}}
 #!/bin/sh
 # Two things Omarchy's own config surface cannot express declaratively, applied
 # idempotently after the files above are in place.
+#
+# t14 only (rendered empty elsewhere, so chezmoi skips it): the idle timings,
+# the sujal.* plugin ids and the ThinkPad-specific idle helper are this one
+# machine's, and must not be pushed onto another Omarchy box.
 #
 # 1. ~/.config/omarchy/shell.json is NOT tracked as a file: the shell rewrites it
 #    itself whenever the bar is edited from its own UI/menu, so a tracked copy
@@ -20,17 +25,27 @@
 #
 # 2. Enable the idle helper service (display off, then suspend) once its binary
 #    and swayidle are both installed. See private_dot_local/bin/executable_omarchy-idle.
+#
+# The hashes below make this script re-run (and so restart swayidle) whenever the
+# helper or its unit file changes, which a script-content-only trigger missed.
+#
+# idle helper hash: {{ include "private_dot_local/bin/executable_omarchy-idle" | sha256sum }}
+# swayidle unit hash: {{ include "dot_config/systemd/user/swayidle.service" | sha256sum }}
 
 set -eu
 
 shell_json="$HOME/.config/omarchy/shell.json"
+tmp=""
+trap '[ -z "$tmp" ] || rm -f "$tmp"' EXIT
 
 patch_shell_json() {
   [ -f "$shell_json" ] || { echo "no $shell_json (not an Omarchy box), skipping" >&2; return 0; }
   command -v jq >/dev/null 2>&1 || { echo "jq not on PATH, skipping shell.json patch" >&2; return 0; }
 
-  tmp="$(mktemp "${TMPDIR:-/tmp}/shell.json.XXXXXX")"
-  trap 'rm -f "$tmp"' EXIT
+  # Same directory as the target so the final mv is an atomic rename: the shell
+  # may be rewriting shell.json at the same moment, and a plain cp could leave a
+  # half-written file for it to read.
+  tmp="$(mktemp "$shell_json.XXXXXX")"
 
   jq '
     def ensure_id($id): if any(.[]; .id == $id) then . else . + [{id: $id}] end;
@@ -50,9 +65,17 @@ patch_shell_json() {
   if cmp -s "$tmp" "$shell_json"; then
     echo "shell.json already matches (idle + plugin/bar registration)"
   else
-    cp "$tmp" "$shell_json"
+    # mktemp makes the file 0600; keep whatever mode shell.json had.
+    chmod --reference="$shell_json" "$tmp"
+    mv -f "$tmp" "$shell_json"
+    tmp=""
     echo "patched shell.json (idle + plugin/bar registration)"
-    command -v omarchy-shell >/dev/null 2>&1 && omarchy-shell -q shell reloadConfig
+    # Not `command -v x && x`: as the last command of this function a missing
+    # omarchy-shell would make it return 1 and abort the script (set -e) before
+    # the idle service step.
+    if command -v omarchy-shell >/dev/null 2>&1; then
+      omarchy-shell -q shell reloadConfig || echo "omarchy-shell reloadConfig failed (restart the shell to pick up shell.json)" >&2
+    fi
   fi
 }
 
@@ -63,12 +86,24 @@ enable_idle_service() {
   [ -x "$helper" ] || { echo "no $helper, skipping idle helper" >&2; return 0; }
   command -v systemctl >/dev/null 2>&1 || return 0
 
-  systemctl --user enable --now "$unit" >/dev/null 2>&1 || true
-  # a re-applied unit keeps running the old command line; restart only when the
-  # unit file is newer than the running process's start time
+  # Pick up a changed unit file, then enable and (re)start. The restart is
+  # deliberate and unconditional: this script only runs when the helper or the
+  # unit changed (hashes above), and a running swayidle keeps its old command
+  # line until restarted.
+  systemctl --user daemon-reload >/dev/null 2>&1 || true
+  systemctl --user enable "$unit" >/dev/null 2>&1 || true
   systemctl --user restart "$unit" >/dev/null 2>&1 || true
-  echo "swayidle service enabled"
+
+  # Report what actually happened rather than assuming. Not fatal: from a
+  # session without a user bus (ssh, tty) the unit cannot start, and failing
+  # the whole apply over that would be worse.
+  if systemctl --user is-active --quiet "$unit" 2>/dev/null; then
+    echo "swayidle service active"
+  else
+    echo "swayidle service NOT active (no graphical session? check: systemctl --user status $unit)" >&2
+  fi
 }
 
 patch_shell_json
 enable_idle_service
+{{- end }}

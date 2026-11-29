@@ -25,14 +25,16 @@ wp() {
 
         if [ -f "$sites_json" ]; then
             local run_id
-            run_id=$(python3 -c "
-import json
-d = json.load(open('$sites_json'))
+            # Values go in via argv, not spliced into the Python source, so a
+            # site folder name with a quote in it still resolves.
+            run_id=$(python3 -c '
+import json, sys
+d = json.load(open(sys.argv[1]))
 for k, v in d.items():
-    if v.get('name') == '$site_name':
+    if v.get("name") == sys.argv[2]:
         print(k)
         break
-" 2>/dev/null)
+' "$sites_json" "$site_name" 2>/dev/null)
 
             if [ -n "$run_id" ]; then
                 local run_dir="$HOME/.config/Local/run/$run_id"
@@ -71,7 +73,9 @@ for k, v in d.items():
                         # socket (DB_HOST is 'localhost', so they'd otherwise fall back
                         # to the compiled-in default /tmp/mysql.sock and fail).
                         local prepend="$HOME/.config/shell/local-wpcli/unset-ld-library-path.php"
-                        PATH="$mysql_bin:$PATH" MYSQL_UNIX_PORT="$mysql_sock" LD_LIBRARY_PATH="$libs" "$php_bin" -d auto_prepend_file="$prepend" -c "$php_ini" "$real_wp" "$@"
+                        # ${mysql_bin:+$mysql_bin:} avoids a leading ":" (= current dir,
+                        # i.e. the WordPress docroot) in PATH when mysqld wasn't found.
+                        PATH="${mysql_bin:+$mysql_bin:}$PATH" MYSQL_UNIX_PORT="$mysql_sock" LD_LIBRARY_PATH="$libs" "$php_bin" -d auto_prepend_file="$prepend" -c "$php_ini" "$real_wp" "$@"
                         return $?
                     fi
                 fi

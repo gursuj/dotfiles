@@ -27,15 +27,24 @@ if [ ! -f "$desired" ]; then
   exit 0
 fi
 
+# Every line is attempted even if an earlier one fails, but any failure makes
+# the script exit non-zero at the end. chezmoi only records a run_onchange
+# script as done when it succeeds, so an offline/failed install is retried on
+# the next apply instead of being marked complete (this used to `continue` and
+# exit 0, so a failed first install was never retried).
+rc=0
 while IFS=' ' read -r repo pluginref; do
   [ -n "$repo" ] || continue
   if ! out="$(claude plugin marketplace add "$repo" 2>&1)"; then
     echo "$repo: marketplace add failed: $out" >&2
+    rc=1
     continue
   fi
   if ! out="$(claude plugin install "$pluginref" 2>&1)"; then
     echo "$pluginref: install failed: $out" >&2
+    rc=1
     continue
   fi
   echo "$pluginref: ok"
 done < "$desired"
+exit "$rc"

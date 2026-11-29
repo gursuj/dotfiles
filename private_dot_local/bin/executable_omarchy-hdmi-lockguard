@@ -3,32 +3,85 @@
 # lock re-arms its blank timer, both screens cycle until unlock.
 # While locked: disable HDMI output so its hotplug is ignored. On unlock: restore.
 # Polls lock state (no lock-state event exists on the hypr socket).
+#
+# Safety: the saved geometry + workspace list live in a state file, not just in
+# memory, so a guard that dies while locked (kill -9, crash, session restart)
+# cannot leave HDMI disabled for good: the next start restores it once the
+# screen is unlocked. A clean exit (TERM/INT/EXIT) restores straight away, and
+# a flock makes a second copy exit instead of fighting the first.
+#
+# Env overrides (defaults match the t14 + BenQ on HDMI-A-1):
+#   HDMI_LOCKGUARD_OUT             output name            (HDMI-A-1)
+#   HDMI_LOCKGUARD_RESERVED_BOTTOM bar space to re-reserve (40)
 
-OUT=HDMI-A-1
+OUT="${HDMI_LOCKGUARD_OUT:-HDMI-A-1}"
+RESERVED_BOTTOM="${HDMI_LOCKGUARD_RESERVED_BOTTOM:-40}"
+rt="${XDG_RUNTIME_DIR:-/tmp}"
+state_file="$rt/omarchy-hdmi-lockguard.state"
+lock_file="$rt/omarchy-hdmi-lockguard.lock"
+
+# One guard at a time. fd 9 holds the flock, so every long-lived child below
+# closes it (9>&-): a child that inherited it would keep the lock alive after
+# the guard is killed and block an immediate restart.
+exec 9>"$lock_file"
+flock -n 9 || exit 0
+
 saved=""
+wss=""
 
-state() { omarchy-shell lock isLocked 2>/dev/null; }
+state() { omarchy-shell lock isLocked 9>&- 2>/dev/null; }
 
-while sleep 1; do
+# State file: line 1 = "<mode> <scale>", line 2 = workspace ids (space separated).
+save_state() { printf '%s\n%s\n' "$saved" "$wss" >"$state_file"; }
+
+load_state() {
+  [ -f "$state_file" ] || return 0
+  saved=$(sed -n 1p "$state_file")
+  wss=$(sed -n 2p "$state_file")
+}
+
+disable_out() {
+  # Save geometry so a panel scale change survives the round trip.
+  saved=$(hyprctl monitors -j | jq -r --arg o "$OUT" \
+    '.[] | select(.name==$o) | "\(.width)x\(.height)@\(.refreshRate) \(.scale)"')
+  [ -n "$saved" ] || return 1
+  # Workspaces on HDMI, so they (and their windows) can go back after unlock.
+  wss=$(hyprctl workspaces -j | jq -r --arg o "$OUT" '.[] | select(.monitor==$o) | .id' | tr '\n' ' ')
+  save_state
+  hyprctl eval "hl.monitor({ output = \"$OUT\", disabled = true })" >/dev/null
+  sleep 0.5 9>&-
+  hyprctl dispatch 'hl.dsp.dpms({ action = "disable" })' >/dev/null
+}
+
+restore_out() {
+  [ -n "$saved" ] || return 0
+  local mode=${saved% *} scale=${saved#* } id
+  hyprctl eval "hl.monitor({ output = \"$OUT\", disabled = false, mode = \"$mode\", position = \"auto-up\", scale = $scale, reserved = { bottom = $RESERVED_BOTTOM } })" >/dev/null
+  hyprctl dispatch 'hl.dsp.dpms({ action = "enable" })' >/dev/null
+  sleep 2 9>&-
+  for id in $wss; do
+    hyprctl dispatch "hl.dsp.workspace.move({ workspace = \"$id\", monitor = \"$OUT\" })" >/dev/null
+  done
+  saved=""
+  wss=""
+  rm -f "$state_file"
+}
+
+# Dying while the output is off must not strand it: put it back on the way out.
+# (The screen may still be locked, so it can cycle until unlock, which is the
+# lesser evil next to a permanently dark HDMI and no guard left to undo it.)
+trap 'restore_out; exit 0' TERM INT HUP
+trap 'restore_out' EXIT
+
+# Recover from a previous run that died while locked. If the screen is still
+# locked, carry on as if this run had disabled the output itself.
+load_state
+
+while sleep 1 9>&-; do
   s=$(state)
   if [ "$s" = "true" ] && [ -z "$saved" ]; then
-    # Save geometry so a panel scale change survives the round trip.
-    saved=$(hyprctl monitors -j | jq -r --arg o "$OUT" \
-      '.[] | select(.name==$o) | "\(.width)x\(.height)@\(.refreshRate) \(.scale)"')
-    [ -n "$saved" ] || continue
-    # Workspaces on HDMI, so they (and their windows) can go back after unlock.
-    wss=$(hyprctl workspaces -j | jq -r --arg o "$OUT" '.[] | select(.monitor==$o) | .id')
-    hyprctl eval "hl.monitor({ output = \"$OUT\", disabled = true })" >/dev/null
-    sleep 0.5
-    hyprctl dispatch 'hl.dsp.dpms({ action = "disable" })' >/dev/null
+    disable_out || { saved=""; continue; }
   elif [ "$s" = "false" ] && [ -n "$saved" ]; then
-    mode=${saved% *}; scale=${saved#* }
-    hyprctl eval "hl.monitor({ output = \"$OUT\", disabled = false, mode = \"$mode\", position = \"auto-up\", scale = $scale, reserved = { bottom = 40 } })" >/dev/null
-    hyprctl dispatch 'hl.dsp.dpms({ action = "enable" })' >/dev/null
-    sleep 2
-    for id in $wss; do
-      hyprctl dispatch "hl.dsp.workspace.move({ workspace = \"$id\", monitor = \"$OUT\" })" >/dev/null
-    done
-    saved=""; wss=""
+    restore_out
   fi
 done

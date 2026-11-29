@@ -5,14 +5,36 @@
 # so this script only needs to install/update antidote itself.
 #
 # run_onchange keys off this script's own content, so it won't re-run on
-# every apply. Bump the version pin below to pull antidote updates.
+# every apply. Bump antidote_ref below to pull antidote updates.
 #
-# antidote version pin: v1.9.10
-
+# antidote pin: e661279 (2026-09-16, just past v2.3.0). This is a real pin: the
+# old "version pin: v1.9.10" comment was decorative (the script cloned and pulled
+# default-branch HEAD, so the box was already far past v1.9.10), and actually
+# checking out v1.9.10 would have downgraded a major version.
+antidote_ref="e6612794db27e6fae70eddbcff08201a6cba0748"
+antidote_repo="https://github.com/mattmc3/antidote.git"
 antidote_home="$HOME/.antidote"
 
-if [ ! -d "$antidote_home" ]; then
-  git clone --depth=1 https://github.com/mattmc3/antidote.git "$antidote_home"
-else
-  git -C "$antidote_home" pull --ff-only
+# Fetch the pinned commit into whatever is at $antidote_home (fresh or an old
+# clone) and check it out. Idempotent: a no-op when already there. A failure
+# exits non-zero so chezmoi retries this run_onchange script on the next apply
+# instead of recording it as done.
+if [ ! -d "$antidote_home/.git" ]; then
+  git init -q "$antidote_home" || exit 1
+fi
+
+if [ "$(git -C "$antidote_home" rev-parse HEAD 2>/dev/null)" = "$antidote_ref" ]; then
+  echo "antidote already at $(printf %.7s "$antidote_ref")"
+  exit 0
+fi
+
+if ! git -C "$antidote_home" fetch -q --depth 1 "$antidote_repo" "$antidote_ref" >&2; then
+  echo "antidote: fetch of $antidote_ref failed" >&2
+  exit 1
+fi
+
+# A dirty clone would make checkout refuse; say so rather than discarding edits.
+if ! git -C "$antidote_home" checkout -q FETCH_HEAD >&2; then
+  echo "antidote: checkout failed (local changes in $antidote_home?)" >&2
+  exit 1
 fi

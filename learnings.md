@@ -1204,3 +1204,54 @@ missing (Codex, Copilot). Fix: `agents.providers.<id>.enabled = false` in `~/.pa
 `antigravity` and `muse` also report `unavailable`; disable them the same way if they warn.
 `daemon.relay.enabled` is `true` on purpose: it lets the Paseo mobile app connect. Don't flip it
 back to `false` when merging a stale copy.
+
+## Script audit: five fixes, and why each was wrong (2026-11-29)
+
+A read-through of `.chezmoiscripts/` and every shell script under `dot_local/bin` / `dot_config`
+found five real risks. All fixed and tested against stubs or a scratch `$HOME` (nothing applied
+to the live box; `chezmoi apply` will run the changed scripts once).
+
+- **cch install wiped the fork's working checkout.** `run_onchange_after_35` did
+  `rm -rf ~/.cache/cch-src`, the same dir the 2026-11-25 entry names as where the fork is edited.
+  It also tracked unpinned `main` and `exit 0`'d on every failure. Now it fetches a pinned sha
+  (`cch_ref`) into its own `~/.cache/cch-build`, and fetch/build failures exit 1. Tested: bad sha
+  exits 1, a real run in a scratch `HOME` installs a working `ch`, the dev checkout is untouched.
+- **`run_onchange` + `exit 0` on failure = never retried.** `25-claude-plugin-install` used
+  `continue` after a failed add/install, so the loop exited 0 and chezmoi recorded success. Now it
+  finishes every line, then `exit "$rc"`. Same rule now in README ("Plugin-manager tools").
+- **antidote's "version pin: v1.9.10" was decoration.** The script cloned and pulled default
+  `main`, so the box was running `e661279` (past v2.3.0); literally checking out v1.9.10 would have
+  been a major downgrade. Pinned the sha actually in use (`antidote_ref`); fetch-by-sha is a no-op
+  when already there, and a dirty clone fails loudly instead of being overwritten.
+- **`wpl` and the `wp` shell functions: empty PATH entry and Python injection.** With no mysqld
+  found, `PATH="$MYSQL_BIN:$PATH"` began with `:`, i.e. the current directory, which is the
+  WordPress docroot. Fixed with `${MYSQL_BIN:+$MYSQL_BIN:}$PATH` (all three files: `wpl`, `.sh`,
+  `.zsh`). Site name and `sites.json` path were also interpolated into `python3 -c` source, so a
+  site called `Bob's Site` silently fell back to plain `wp` (DB error), and a crafted name ran code;
+  they now go in through `sys.argv`. `wpl` also exited silently if `wp` was missing.
+- **`omarchy-hdmi-lockguard` could strand HDMI.** Saved geometry/workspaces lived only in memory,
+  so a guard killed while locked left the output disabled and a restart did nothing. State now
+  persists in `$XDG_RUNTIME_DIR/omarchy-hdmi-lockguard.state`; start-up recovers from it, TERM/INT/
+  HUP/EXIT restore first, and a `flock` stops a second copy. **fd gotcha found in testing:** the
+  flock fd (9) leaked into the 1 s `sleep` child, which held the lock for up to a second after a
+  `kill -9` and made an immediate restart exit as a "second instance"; children now run with
+  `9>&-`. `HDMI-A-1` and the 40 px bar reserve can be overridden by env var. Polling cost (one
+  `omarchy-shell` fork per second) is unchanged: still no lock event to wait on.
+- **`45-omarchy-desktop` pushed t14 settings onto any Omarchy box and could abort.** Now t14-only
+  (renders empty elsewhere; the helper, unit, lock guard and `~/.config/omarchy` joined the t14
+  block of `.chezmoiignore`). `command -v omarchy-shell && ...` as the last command of the function
+  made a missing `omarchy-shell` return 1 and `set -e` killed the script before the idle service
+  step; now an `if`. `shell.json` is written via same-dir `mktemp` + `mv` (atomic, mode kept)
+  instead of `cp`. Template hashes of `omarchy-idle` and `swayidle.service` retrigger the script,
+  so editing either restarts swayidle (previously nothing re-ran). "swayidle service enabled" was
+  printed even when systemctl failed; it now reports `is-active` (warning, not a failure, so an
+  ssh apply with no user bus still completes).
+
+Testing notes worth keeping: a test harness doing `P=$(cmd &)` hangs forever (the substitution
+waits on the background job's stdout; redirect and read `$!` instead); and never run a cleanup
+`git checkout -- .` from a test command that may have the repo as its cwd.
+
+Not fixed (next in line from the audit): `battbench` has no `trap`, so Ctrl-C leaves four
+`sha256sum` jobs running; `run_onchange_after_60` deletes a real `chrome/userChrome.css` without a
+backup and raises `KeyError` on an Install section with no `Default`; `cleanGradle` deletes by
+`-atime` inside live Gradle caches and uses bash arrays under `#!/bin/sh`.

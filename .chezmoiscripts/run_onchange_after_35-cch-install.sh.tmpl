@@ -10,11 +10,12 @@
 # Installs to the fixed user prefix ~/.local (no sudo, independent of the
 # mise-managed node version) -- see the install step at the bottom.
 #
-# fork ref: https://github.com/gursuj/cch (main) -- bump this comment to
-# force a reinstall/update after pulling new fork commits, since npm install
-# from a git ref doesn't re-fetch on every apply otherwise.
-# fork commit: 4 ahead of upstream as of 2026-09-28 (path-separator fix,
-# resume permissions default, translated picker hints)
+# fork pin: bump cch_ref below to ship new fork commits. run_onchange keys off
+# this file's content, so editing the sha is what triggers the reinstall (no
+# comment-bumping, no unpinned `main`). Push the fork before bumping.
+# fork commit c515a67 as of 2026-11-29 (excludeFirstMsg config + `ch config`)
+cch_ref="c515a67263f32272c39dcd5a9088ca8597612ce9"
+cch_repo="https://github.com/gursuj/cch"
 
 if ! command -v npm >/dev/null 2>&1; then
   echo "npm not found on PATH, skipping ch install" >&2
@@ -28,27 +29,35 @@ fi
 
 # npm's own git-protocol installer (`npm install -g gursuj/cch`) is blocked
 # in some sandboxed environments (e.g. Claude Code's, with EALLOWGIT) -- a
-# plain `git clone` + local `npm install -g <dir>` sidesteps that and works
+# plain git fetch + local `npm install -g <dir>` sidesteps that and works
 # everywhere else too, so it's the only path here rather than branching.
 #
-# Cloned into a persistent cache dir (not mktemp -- would vanish before the
-# sudo install command below can be run against it).
-clone_dir="${XDG_CACHE_HOME:-$HOME/.cache}/cch-src"
-rm -rf "$clone_dir"
+# Builds in its own throwaway dir, NOT ~/.cache/cch-src: that one is the fork's
+# working checkout (see learnings.md, 2026-11-25), and an `rm -rf` of it would
+# destroy any unpushed work. Everything under cch-build is script-owned and
+# safe to wipe.
+build_dir="${XDG_CACHE_HOME:-$HOME/.cache}/cch-build"
+rm -rf "$build_dir"
+mkdir -p "$build_dir"
 
-if ! git clone --depth 1 https://github.com/gursuj/cch "$clone_dir" >&2; then
-  echo "git clone of gursuj/cch failed, skipping ch install" >&2
-  exit 0
+# Failures below exit non-zero on purpose: chezmoi only records a run_onchange
+# script as done when it succeeds, so a failed (e.g. offline) install is retried
+# on the next apply instead of being silently marked complete.
+if ! { git -C "$build_dir" init -q \
+    && git -C "$build_dir" fetch -q --depth 1 "$cch_repo" "$cch_ref" \
+    && git -C "$build_dir" checkout -q FETCH_HEAD; } >&2; then
+  echo "fetch of gursuj/cch@$cch_ref failed, ch not installed" >&2
+  exit 1
 fi
 
 # Full install (not --omit=dev) -- `build` needs esbuild, a devDependency.
-if ! (cd "$clone_dir" && npm install && npm run build); then
-  echo "npm install/build failed in $clone_dir, skipping ch install" >&2
-  exit 0
+if ! (cd "$build_dir" && npm install && npm run build); then
+  echo "npm install/build failed in $build_dir, ch not installed" >&2
+  exit 1
 fi
 
 # Fixed user prefix, not npm's default: under mise, the default prefix is the
 # active node version's own dir, so a node bump orphans `ch` ("ch is not
 # provided by the active node"). ~/.local/bin is on PATH; the ch shebang is
 # `env node`, so it runs on whatever node is active.
-npm install -g --prefix "$HOME/.local" "$clone_dir"
+npm install -g --prefix "$HOME/.local" "$build_dir"
