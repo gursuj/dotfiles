@@ -29,7 +29,7 @@ from pathlib import Path
 SOURCE = Path.home() / ".config/firefox-tweaks/user.js"
 
 {{ if eq .chezmoi.os "windows" -}}
-_APPDATA = Path(os.environ["APPDATA"])
+_APPDATA = Path(os.environ.get("APPDATA") or Path.home() / "AppData" / "Roaming")
 BROWSERS = {
     "firefox": [_APPDATA / "Mozilla" / "Firefox"],
     "waterfox": [_APPDATA / "Waterfox"],
@@ -51,15 +51,25 @@ def active_profile_dir(install_dir):
         return None
 
     cfg = ConfigParser()
-    cfg.read(ini_path)
+    try:
+        cfg.read(ini_path)
+    except Exception as e:  # configparser.Error, UnicodeDecodeError, ...
+        print(f"{ini_path}: unreadable ({e}), skipping", file=sys.stderr)
+        return None
 
+    # An Install section without a Default key (or Profile without a Path) is
+    # skipped, not fatal: a KeyError here used to abort the whole apply.
     for section in cfg.sections():
         if section.startswith("Install") and cfg.getboolean(section, "Locked", fallback=False):
-            return install_dir / cfg.get(section, "Default")
+            default = cfg.get(section, "Default", fallback=None)
+            if default:
+                return install_dir / default
 
     for section in cfg.sections():
         if section.startswith("Profile") and cfg.getboolean(section, "Default", fallback=False):
-            return install_dir / cfg.get(section, "Path")
+            path = cfg.get(section, "Path", fallback=None)
+            if path:
+                return install_dir / path
 
     return None
 
@@ -109,8 +119,14 @@ def sync_user_chrome(name, profile):
         return
 
     link.parent.mkdir(parents=True, exist_ok=True)
-    if link.exists() or link.is_symlink():
+    if link.is_symlink():
+        # A stale or foreign symlink holds no data of its own: safe to replace.
         link.unlink()
+    elif link.exists():
+        # A real file is the user's own stylesheet: keep it, as sync_user_js does.
+        backup = link.with_suffix(f".css.bak-{os.getpid()}")
+        link.rename(backup)
+        print(f"{name}: backed up existing userChrome.css to {backup}")
 
     link.symlink_to(theme_css)
     print(f"{name}: linked {link} -> {theme_css}")

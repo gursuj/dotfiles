@@ -1264,3 +1264,19 @@ live box. The 2026-10-29 power-tuning entry above keeps the method and results. 
 with `git show ff6299e:private_dot_local/bin/executable_battbench`. If a T14 power comparison
 comes back: add a `trap` that kills the four `sha256sum` jobs on exit (Ctrl-C used to leave them
 running), then apply the ThinkPad edits listed in that entry.
+
+## Browser sync script 60: no more deleted userChrome.css or KeyError aborts (2026-11-29)
+
+Follow-up to the audit entry above. `run_onchange_after_60-browser-user-js-sync.py.tmpl`:
+- **`userChrome.css`:** a real (non-symlink) file at `chrome/userChrome.css` used to be `unlink()`ed
+  with no copy, unlike `user.js`, which was backed up. It is now renamed to
+  `userChrome.css.bak-<pid>`. A stale symlink is still just replaced (it holds no data).
+- **`profiles.ini`:** an `Install` section with no `Default` key, or a `Profile` section with no
+  `Path`, raised `KeyError` and aborted the whole apply. They are skipped now (an Install section
+  without `Default` falls through to the `Profile` scan), and an unreadable `profiles.ini` prints a
+  message and skips that browser instead of a traceback.
+- **Windows:** `os.environ["APPDATA"]` raised if unset; falls back to `~/AppData/Roaming`.
+Tested in a scratch `HOME` (all five cases, plus rerun idempotence and no new backups); Windows
+branch only render-and-compile checked, not run.
+Left from the audit: `cleanGradle` (`-atime` deletes inside live Gradle caches, bash arrays under
+`#!/bin/sh`).
