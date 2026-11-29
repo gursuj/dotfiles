@@ -1255,3 +1255,12 @@ Not fixed (next in line from the audit): `battbench` has no `trap`, so Ctrl-C le
 `sha256sum` jobs running; `run_onchange_after_60` deletes a real `chrome/userChrome.css` without a
 backup and raises `KeyError` on an Install section with no `Default`; `cleanGradle` deletes by
 `-atime` inside live Gradle caches and uses bash arrays under `#!/bin/sh`.
+
+## battbench retired (2026-11-29)
+
+`~/.local/bin/battbench` (tracked as `private_dot_local/bin/executable_battbench`) was written for
+the IdeaPad and never run on the T14, so it is removed from the repo, `.chezmoiignore` and the
+live box. The 2026-10-29 power-tuning entry above keeps the method and results. Recover the script
+with `git show ff6299e:private_dot_local/bin/executable_battbench`. If a T14 power comparison
+comes back: add a `trap` that kills the four `sha256sum` jobs on exit (Ctrl-C used to leave them
+running), then apply the ThinkPad edits listed in that entry.
