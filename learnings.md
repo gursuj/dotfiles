@@ -1147,3 +1147,41 @@ first-message prefixes) plus `ch config add|rm <listKey> <value>`. Config tracke
 terminal output from"). `ch config add` edits the applied file, so run `chezmoi add
 ~/.config/cch/config.json` afterwards or the change is lost on next apply. Needs the fork build
 (`35-cch-install.sh`) to take effect on other machines; push the fork first.
+
+## Omarchy's `launch-nautilus` is Folio, not Nautilus (2026-11-28)
+
+`o.rebind("SUPER + E", ..., { omarchy = "nautilus" })` kept opening Folio after Folio was
+uninstalled. `omarchy-launch-nautilus` is only an alias ("the old name, kept for personal
+bindings") for `omarchy-launch-files`, which hardcodes `uwsm-app -- folio`. So both file-manager
+bindings (`SUPER+E` and `SUPER+ALT+SHIFT+F`, the cwd one) now `exec_cmd` `nautilus --new-window`
+directly in `dot_config/hypr/bindings.lua`, and `inode/directory` in `dot_config/mimeapps.list`
+points at `org.gnome.Nautilus.desktop`. Don't switch back to `{ omarchy = ... }` for the file
+manager: any Omarchy launcher name resolves to Folio.
+
+## Orca left drift in live configs; clean it by targeted edit, not `chezmoi apply` (2026-11-29)
+
+Orca (`onorca-bin`) wrote into live files that chezmoi tracks, so `chezmoi status` showed drift:
+~16 hook events in `~/.claude/settings.json` (each calling `~/.orca/agent-hooks/claude-hook.sh`),
+`"theme": "custom:orca"`, a `ctrl+alt+g` binding in `keybindings.json`, and an
+`orca-opencode-status-tui` entry in opencode's `tui.jsonc`, plus its plugin files and three
+skills (`orca-cli`, `orca-computer-use`, `orchestration`, symlinked from `~/.agents/skills`).
+None of it was ever tracked, so the source stayed clean. After uninstalling the package the
+leftovers were removed by hand. `~/.claude/settings.json` was filtered by JSON (drop only hook
+commands containing `orca`, reset `theme` to the source's `auto`) because a plain `chezmoi apply`
+would also have dropped the herdr `SessionStart` hook, which is live-only and not Orca's.
+Rule: when a tool's installer edits tracked files, diff first and remove its entries
+surgically. `~/.config/orca` (126M of session databases) is the app's own data dir and is left
+until you decide to delete it.
+
+## Paseo config is tracked, t14 only (2026-11-29)
+
+`~/.paseo/config.json` is tracked as `private_dot_paseo/config.json` (the dir is mode 0700) and
+ignored everywhere except `machine_kind == "t14"`. It holds the Hermes provider entry
+(`agents.providers.hermes.enabled`: the Hermes plugin ships built in with Paseo 0.17.5 but stays
+hidden until it has a config entry) and the installed-plugin list. Caveats: the daemon rewrites
+the file, so run `chezmoi add ~/.paseo/config.json` after changes in Paseo's Settings, and the
+`paseo-switcher` plugin path contains a per-install hash directory, so a fresh install will need
+the plugin re-added. The `config.json.bak*` backups are deliberately not tracked.
+Also learned: the desktop build's `paseo` CLI wrapper launches the GUI (and treats path arguments
+as "open project"), so scripted `paseo` calls open windows. Use the MCP tools or edit the
+config files directly instead.

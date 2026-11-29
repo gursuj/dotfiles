@@ -55,6 +55,9 @@ scripts/wpc-push.ps1
 {{ if ne .machine_kind "t14" }}
 ## t14 only 
 
+# Paseo daemon config: absolute /home/sujal plugin paths (incl. a per-install hash dir),
+# Linux-desktop Hermes provider. Only meaningful on this machine.
+.paseo
 # kanata's systemd --user autostart is specific to this physical keyboard's
 # Linux box -- no hardware keyboard to remap on the VPS, and Windows
 # autostarts kanata a different way (not systemd).

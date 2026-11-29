@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "daemon": {
+    "listen": "127.0.0.1:6767",
+    "mcp": {
+      "injectIntoAgents": true
+    },
+    "cors": {
+      "allowedOrigins": [
+        "https://app.paseo.sh"
+      ]
+    },
+    "relay": {
+      "enabled": false
+    }
+  },
+  "app": {
+    "baseUrl": "https://app.paseo.sh"
+  },
+  "pluginsEnabled": true,
+  "plugins": {
+    "paseo-switcher": {
+      "source": "directory",
+      "path": "/home/sujal/.paseo/plugins/paseo-switcher/5d0b33e8-b9eb-4fd5-b132-7878ba279d38/node_modules/paseo-switcher",
+      "enabled": true
+    },
+    "agent-tree": {
+      "source": "directory",
+      "path": "/home/sujal/programming/paseo-plugins/agent-tree",
+      "enabled": false
+    }
+  },
+  "agents": {
+    "providers": {
+      "hermes": {
+        "enabled": true
+      }
+    }
+  }
+}
