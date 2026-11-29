@@ -1186,3 +1186,11 @@ the plugin re-added. The `config.json.bak*` backups are deliberately not tracked
 Also learned: the desktop build's `paseo` CLI wrapper launches the GUI (and treats path arguments
 as "open project"), so scripted `paseo` calls open windows. Use the MCP tools or edit the
 config files directly instead.
+
+## SUPER+E depends on Nautilus, which Omarchy has dropped (2026-11-29)
+
+Omarchy migration `1794330979` (2026-11-11) replaced Nautilus with its own Files app and removes
+the `nautilus` package when it runs. `bindings.lua` still execs `nautilus` directly (the user
+prefers it, and Omarchy's `files` launcher resolves to Folio), and Nautilus is the
+`inode/directory` default. It is installed here today, but a future update could remove it, and
+the binds would then fail without any config error. `AGENTS.md` step 5 is the check.

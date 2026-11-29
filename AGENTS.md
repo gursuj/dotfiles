@@ -33,3 +33,7 @@ any `chezmoi apply` that touches this file:
    If the live file is the newer one, `chezmoi add ~/.config/hypr/hyprland.lua`.
 3. Never `chezmoi apply` this file before steps 1 and 2: it would revert a migration's edit.
 4. Recent upstream user-side changes: `ls -t /usr/share/omarchy/migrations | head`.
+5. Check the Nautilus dependency: `SUPER+E` and `SUPER+ALT+SHIFT+F` in `bindings.lua` exec
+   `nautilus` directly, but Omarchy's migration `1794330979` replaced Nautilus with its own
+   Files app. If `which nautilus` fails after an update, those two binds are dead; reinstall
+   `nautilus` or switch them to `{ omarchy = "files" }` (ask the user first).
