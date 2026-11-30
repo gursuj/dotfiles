@@ -426,3 +426,56 @@ recognized".
 Fix: the profile now derives `usr\bin` from wherever `git.exe` resolves (two levels up, then
 `usr\bin`), and falls back to the old path if git isn't on PATH. Any Git location now works,
 including a non-admin install. Existing terminals need a restart to pick it up.
+
+## Paseo config: modify script, not a tracked copy (2026-11-30)
+
+Paseo rewrites `~/.paseo/config.json` itself. Its `plugins` block stores the absolute local
+install path (with a random id), so it differs per machine and is wiped by a tracked copy.
+`private_dot_paseo/modify_private_config.json` is a chezmoi modify-template instead. It merges
+our wanted keys into the live file and leaves the rest. Lists such as `terminalProfiles` are
+replaced whole, maps merge deeply.
+
+- Modify templates must NOT have a `.tmpl` extension, and the `chezmoi:modify-template` line
+  must sit on its own line. With `.tmpl` chezmoi renders it as a plain script and fails with
+  "is not a valid Win32 application".
+- Windows gets a `pwsh.exe` terminal profile. Paseo has no default-shell setting (discussions
+  #4955 and #7310 on getpaseo/paseo), so a profile is the workaround. It adds a tab type only,
+  plain "New Terminal" is still cmd.exe, and agent sessions are unaffected.
+- The DeepSeek agent profile and `hermes` provider are Linux only (key and binary are absent
+  on Windows).
+- Plugin list is shared through `private_dot_paseo/desired-plugins.txt`, same pattern as herdr
+  and yazi. Paseo's CLI is not on PATH on Windows, the script falls back to
+  `%LOCALAPPDATA%\Programs\Paseo\resources\bin\paseo.cmd`.
+
+## Paseo: Claude sessions errored after the config change, cause was daemon PATH (2026-11-30)
+
+Right after the Paseo modify-script work above, every Claude session in the Paseo app errored.
+It looked like a config regression. It wasn't.
+
+Symptoms (`~/.paseo/daemon.log`):
+- `Provider 'claude' is not available. Please ensure the CLI is installed.`
+- `spawn git ENOENT` from the workspace-git service
+- `paseo provider ls`: `claude` and `antigravity` unavailable, `opencode` available.
+
+What was ruled out:
+- Live `~/.paseo/config.json` was intact (plugin, profiles, providers). The modify template
+  never touches `agents.providers.claude`.
+- `claude --version` worked in a normal shell. The registry user PATH has `Programs\Git\cmd`
+  and `~\.local\bin` (where `claude.exe` lives).
+
+Cause: the daemon process had no `git` or `claude` on its PATH, even though the registry PATH
+was fine. The daemon is a child of the Paseo desktop app and inherits that app's environment.
+Relaunching from the Start menu did not fix it (still `git ENOENT`).
+
+Fix: kill all `Paseo.exe` processes and start `Programs\Paseo\Paseo.exe` from a shell that has
+the full PATH (`Start-Process` in pwsh). `paseo provider ls` then showed `claude` available.
+
+Unconfirmed: why the Start menu launch had a bad PATH. Best guess is a stale Explorer
+environment, since Explorer only reads the registry PATH at login. Not verified.
+
+Next time:
+- Check `daemon.log` for `spawn git ENOENT` and `Provider '...' is not available` before
+  blaming config.
+- `paseo provider ls` gives a quick per-provider status.
+- Closing the window leaves the daemon running. Kill the processes to get a fresh env.
+- If it recurs after a Start menu launch, restart Explorer or log off and on first.
