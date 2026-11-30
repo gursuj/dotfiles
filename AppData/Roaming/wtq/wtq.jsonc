@@ -19,24 +19,6 @@
 			"HorizontalScreenCoverage": 100,
 			"VerticalScreenCoverage": 95
 			// "HorizontalAlign": "None" — was for the custom build only, not in regular wtq
-		},
-		{
-			"Name": "Herdr",
-			"Hotkeys": [
-				{
-					"Modifiers": "Alt",
-					"KeyChar": "2"
-				}
-			],
-			"FileName": "C:\\Users\\User\\AppData\\Local\\Programs\\herdr-app\\herdr-app.exe",
-			"ProcessName": "^herdr-app$",
-			"AlwaysOnTop": false,
-			"HideOnFocusLost": "Never",
-			"TaskbarIconVisibility": "AlwaysHidden",
-			"Opacity": 100,
-			"Resize": "Never",
-			"HorizontalScreenCoverage": 100,
-			"VerticalScreenCoverage": 95
 		}
 	],
 	"ShowUiOnStart": false,
