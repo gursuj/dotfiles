@@ -470,12 +470,16 @@ Relaunching from the Start menu did not fix it (still `git ENOENT`).
 Fix: kill all `Paseo.exe` processes and start `Programs\Paseo\Paseo.exe` from a shell that has
 the full PATH (`Start-Process` in pwsh). `paseo provider ls` then showed `claude` available.
 
-Unconfirmed: why the Start menu launch had a bad PATH. Best guess is a stale Explorer
-environment, since Explorer only reads the registry PATH at login. Not verified.
+Why the Start menu launch had a bad PATH: Explorer had a stale environment. Explorer reads the
+registry PATH once, when it starts, and the Start menu launches Paseo from it. Confirmed:
+restarting Explorer fixed Start menu launches, no logout needed. (Why Explorer's PATH went
+stale in the first place was not tracked down.)
 
 Next time:
 - Check `daemon.log` for `spawn git ENOENT` and `Provider '...' is not available` before
   blaming config.
 - `paseo provider ls` gives a quick per-provider status.
 - Closing the window leaves the daemon running. Kill the processes to get a fresh env.
-- If it recurs after a Start menu launch, restart Explorer or log off and on first.
+- If a Start menu launch is broken but a shell launch works, restart Explorer:
+  `taskkill /F /IM Paseo.exe`, `taskkill /F /IM explorer.exe; start explorer.exe`, then
+  relaunch Paseo. Logging off is not needed.
