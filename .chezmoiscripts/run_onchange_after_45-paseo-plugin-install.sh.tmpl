@@ -1,0 +1,43 @@
+#!/bin/sh
+# Installs Paseo plugins from ~/.paseo/desired-plugins.txt (one source per line,
+# e.g. git:owner/repo or npm:pkg). Same idea as the herdr and yazi scripts.
+#
+# Paseo's config.json only stores the local install path, so it can't carry the
+# plugin list between machines. This file does that job instead.
+# Already-installed sources are skipped by matching `paseo plugin ls` output.
+# Failures only warn, so a stopped daemon never blocks `chezmoi apply`.
+#
+# desired plugins hash: {{ include "private_dot_paseo/desired-plugins.txt" | sha256sum }}
+
+paseo_bin="$(command -v paseo 2>/dev/null)"
+{{ if eq .chezmoi.os "windows" -}}
+# The desktop app doesn't put its CLI on PATH.
+[ -n "$paseo_bin" ] || paseo_bin="$LOCALAPPDATA/Programs/Paseo/resources/bin/paseo.cmd"
+{{ end -}}
+# -f, not -x: a .cmd file never has the exec bit under Git Bash.
+if [ ! -f "$paseo_bin" ] && ! command -v "$paseo_bin" >/dev/null 2>&1; then
+  echo "paseo CLI not found, skipping plugin install" >&2
+  exit 0
+fi
+
+desired="{{ .chezmoi.homeDir }}/.paseo/desired-plugins.txt"
+[ -f "$desired" ] || exit 0
+
+installed="$("$paseo_bin" plugin ls 2>&1)" || {
+  echo "paseo plugin ls failed (daemon not running?), skipping: $installed" >&2
+  exit 0
+}
+
+while IFS= read -r source; do
+  [ -n "$source" ] || continue
+  # `ls` shows git sources as git:https://github.com/owner/repo.git
+  needle="${source#git:}"
+  case "$installed" in
+    *"$needle"*) continue ;;
+  esac
+  if out="$("$paseo_bin" plugin add "$source" 2>&1)"; then
+    echo "$source: installed"
+  else
+    echo "$source: install failed: $out" >&2
+  fi
+done < "$desired"
