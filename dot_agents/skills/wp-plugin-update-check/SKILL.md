@@ -106,6 +106,8 @@ Look for, per version:
 - Removed features, removed hooks/filters, renamed functions
 - Database schema changes / migrations
 - Major version jumps (often signal breaking changes even without explicit notes)
+- Behaviour changes: new defaults, stricter validation or sanitising of input, changed output markup, changed hook signatures. These can break a working site. A plain bug fix can't: a "Fixed: ..." line removes a bug, so it is not a risk (see Step 5).
+- Version coupling: lines like "compatibility with the new X request signatures" mean sibling plugins or add-ons from the same vendor have to be updated together. Updating one of them alone is a real break risk.
 
 Source: the plugin's own changelog tab on wordpress.org (`https://wordpress.org/plugins/[slug]/#developers`), or the plugin's changelog.txt/readme.txt if self-hosted or premium.
 
@@ -119,7 +121,7 @@ Changelogs under-report breakage — plenty of regressions never make it into of
 - GitHub issues, if the plugin is open source and has a public repo
 - Reddit (r/Wordpress, r/ProWordPress) — search `"[plugin name]" [version] reddit broke` or `"[plugin name]" update issue reddit` — people often post about a bad update here before it's reflected anywhere official
 
-Flag anything describing: white screen / fatal error after update, conflicts with specific page builders or caching plugins, data loss, or a since-yanked release.
+Collect anything describing: white screen / fatal error after update, conflicts with specific page builders or caching plugins, data loss, or a since-yanked release. Step 5 then decides which of it applies to this site.
 
 ---
 
@@ -138,10 +140,26 @@ Pull out: which plugin features are in use, which are deliberately off (e.g. a c
 - the plugin's functions, classes, hooks, filters, shortcodes, blocks, REST routes, options and constants
 - the specific feature the changelog line is about (e.g. a "Fix: X field type" line only matters if that field type is used)
 - if WP-CLI/DB access is available, settings that gate the feature (e.g. an option that is off means the bug can't trigger)
+- page-builder content (widgets, blocks, shortcodes inside pages) lives in the database, not the code, so a code search misses it. Check usage from the content instead, in this order of effort: the builder's own usage report, a search plugin run over the builder's content meta key (for Elementor, `_elementor_data`), or a count per widget type. Count published content only: exclude revisions and drafts. Never assume the table prefix is `wp_`: write `{prefix}` and say so. For Elementor on MySQL 8, this lists each widget type and how many published posts use it (on MariaDB, run one `LIKE '%"widgetType":"name"%'` query per widget you care about):
+
+```sql
+SELECT jt.w AS widget, COUNT(DISTINCT p.ID) AS posts
+FROM {prefix}posts p
+JOIN {prefix}postmeta m ON m.post_id = p.ID AND m.meta_key = '_elementor_data'
+JOIN JSON_TABLE(JSON_EXTRACT(m.meta_value, '$**.widgetType'), '$[*]' COLUMNS (w VARCHAR(100) PATH '$')) jt
+WHERE p.post_status = 'publish' AND p.post_type <> 'revision'
+GROUP BY jt.w ORDER BY posts DESC;
+```
+
+When many pages use the same widgets, group them by distinct setup (the combination of widgets) and name one page per group to check, not every page.
 
 **Local, staging and live can differ.** A local checkout (or a staging copy) may be well behind live in plugin versions, content, settings, and even which plugins are installed. So never use the local install as the source of truth for what is on live: not its plugin list, its versions, its DB settings or its content. The user's pasted plugin list (live or network admin) decides what is installed and which versions. Code in the repo only shows how the theme and custom plugins *call* a plugin; it can't prove the plugin's current live version or settings. If a code check depends on local plugin files (e.g. diffing the installed version's API against the target), say so, and treat the result as "code-level only, live version unverified".
 
 Treat a finding as **in scope** only if the site uses the feature, hook or setting it touches, or the plugin's change hits a critical path, the PHP/WP version in use, or another active plugin on the stack (page builder, cache, SEO, consent). Otherwise it is **out of scope**.
+
+**The whole trigger has to be met here, not just the plugin being installed.** For each risk, check every condition it needs: the feature is used, the setting that switches it on is on, the PHP/WP version, the other plugin or cache layer it clashes with, the user role, the shape of the data. If any one condition is missing, drop the item. Examples: a bug that only appears when a plugin's markdown or AI feature is switched on is out of scope while that feature is off. A widget-specific change is out of scope when no published page uses that widget. A conflict with a cache plugin is out of scope when the site runs a different one.
+
+**Bug fixes are not risks.** A changelog line that fixes a bug in the newer version doesn't make the update more likely to break anything. Don't list it, and don't tell the user to test that the fix works. The one exception is a fix the user is updating for: that is their own goal and they will check it. If a fix is for a prominent problem this stack could plausibly have hit, and the user would know, ask once whether they ever saw it (put it in the same batched question as the usage question below, one short line per issue). Add a check to the report only if they say yes.
 
 If neither context nor code can confirm usage, never assume used and never assume unused. For any plugin that is **active** on the site but whose usage can't be confirmed from client context or code, **ask the user** before finalising the report. Batch every such plugin into one question, each with the specific feature in doubt (e.g. "Is Broadcast used to push content between subsites? Nothing in the code or context mentions it."). Skip this for inactive plugins and for plugins where context or code already answers it. If the user can't answer, mark that plugin "usage unconfirmed" in the output rather than guessing.
 
@@ -156,7 +174,7 @@ If neither context nor code can confirm usage, never assume used and never assum
 - each in-scope risk (Step 5) with the evidence: which file/setting/feature uses it, or which critical path it hits,
 - CVEs, with whether the vulnerable feature is used here.
 
-Do not list out-of-scope changelog items, new features nobody uses, or regression reports for stacks the site doesn't run. Collapse them into one line per plugin at most: "No site-specific break risk found (checked: tech-stack.md, code for X)". Plugins with nothing in scope get a single line, not a section. If a plugin adds a new default behaviour that fires on its own (e.g. emails, tracking, an exposed API endpoint), that counts as in scope even though the site never used it before.
+Do not list out-of-scope changelog items, new features nobody uses, bug fixes in the newer version, bugs whose full trigger isn't met here, or regression reports for stacks the site doesn't run. Each risk you do list is one line: the trigger, where it applies on this site (page, template, setting), and what to check. Collapse them into one line per plugin at most: "No site-specific break risk found (checked: tech-stack.md, code for X)". Plugins with nothing in scope get a single line, not a section. If a plugin adds a new default behaviour that fires on its own (e.g. emails, tracking, an exposed API endpoint), that counts as in scope even though the site never used it before.
 
 Keep the Step 1 summary (how many plugins were genuinely current) to one line.
 
@@ -164,7 +182,7 @@ For each plugin, give one of:
 
 - **Update now** — active exploit or critical CVE on the current version, **and the plugin is active** (or network-active/active-on-a-subsite)
 - **Update this week** — patched vulnerability exists, not yet seen exploited, or a high-severity issue with no urgency signal
-- **Update, but test on staging first** — breaking changes or regressions surfaced in Steps 3–4 that could hit this site's specific stack
+- **Update, but test on staging first** — an in-scope break risk from Step 5: a behaviour change or regression whose full trigger is met on this site (not just any changelog item)
 - **Hold** — known regression in the target version with no fix yet, or the update requires a PHP/WP core bump the site can't currently support
 
 If a plugin is **inactive**, downgrade whatever tier the vulnerability alone would suggest — a CVE on dormant code isn't an active risk. Say so plainly (e.g. "Critical CVE on current version, but plugin is inactive — no live exposure; update before reactivating, not urgent otherwise") rather than flagging it at the same severity as an active plugin with the same CVE. Breaking-change/regression findings (Steps 3–4) still apply as normal if the plugin ever gets reactivated or updated, though — inactive only changes urgency, not the underlying research.
@@ -173,7 +191,7 @@ If Step 1 caught an unreported update, say so plainly in that plugin's entry (e.
 
 If the user only wants the bare minimum (security-only) update pass, filter the output to plugins in the "update now" / "update this week" tiers and explicitly list which plugins were left out and why (e.g. "no known vulnerability, feature update only") — never silently drop plugins from the list without saying so.
 
-After delivering the recommendation, ask whether they also want a **post-update QA checklist** — a per-plugin list of specific pages/actions to click through after pushing each update (e.g. "submit a test form entry", "load an Elementor page", "check the consent banner still appears"), scoped to whichever plugins they're actually planning to update. Don't produce this unasked — it's a distinct, sometimes lengthy deliverable, not an automatic part of the severity-tiered output.
+After delivering the recommendation, ask whether they also want a **post-update QA checklist** — a per-plugin list of specific pages/actions to click through after pushing each update (e.g. "submit a test form entry", "load an Elementor page", "check the consent banner still appears"), scoped to whichever plugins they're actually planning to update. Build it only from the in-scope risks above, plus two or three basic checks (the home page loads, login works, caches cleared). One page per distinct setup, not every page, and no "check the fix works" items unless the user asked for that fix. Don't produce this unasked — it's a distinct, sometimes lengthy deliverable, not an automatic part of the severity-tiered output.
 
 ---
 
