@@ -14,6 +14,19 @@ repo root with no `dot_` prefix — chezmoi's naming convention would otherwise 
 dotfiles to deploy, so all five are listed in `.chezmoiignore`. Add any future root-level
 doc file there too, or it'll get applied somewhere it shouldn't.
 
+## New instructions: where they go
+
+The real `~/.claude/CLAUDE.md` is deliberately not tracked (see `README.md`). It carries
+work-sensitive content, so it stays local to one machine. When asked to add an instruction,
+route it by who could read it:
+
+- Safe to publish (no client names, internal paths, credentials or work process detail) and
+  useful on other machines: its own file at `dot_claude/<topic>-preferences.md` in this repo
+  (lands in `~/.claude/`), plus a one-line pointer from `CLAUDE.md`, like the WordPress,
+  ClickUp and writing preferences. Add a row to `README.md`.
+- WPC-specific, client-related or otherwise sensitive: keep it in the untracked `CLAUDE.md`.
+- Unsure which: ask before writing.
+
 ## New or changed skills: always track here
 
 Any personal skill (one not installed from a plugin) must live in `dot_agents/skills/<name>/`
