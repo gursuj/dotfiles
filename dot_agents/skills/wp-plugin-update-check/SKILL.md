@@ -1,14 +1,14 @@
 ---
 name: wp-plugin-update-check
 description: |
-  Decide whether it's safe to update WordPress plugins from their current version to latest, before actually running the update. Use whenever someone asks "is it safe to update [plugin]", "should I update these plugins", "check for plugin update issues", "any breaking changes in [plugin] latest version", "plugin update safety check", or pastes/describes a list of outdated plugins from a site (or multiple sites) wanting to know what's safe to push. Checks vulnerability feeds, changelogs across every intervening version (not just the target), community reports of regressions (support forums, GitHub, Reddit), and site-specific compatibility risk. Outputs a severity-tiered recommendation (update now / this week / test on staging first / hold), not just a yes/no. Does not perform the update itself — research and judgment only.
+  Decide whether it's safe to update WordPress plugins from their current version to latest, before actually running the update. Use whenever someone asks "is it safe to update [plugin]", "should I update these plugins", "check for plugin update issues", "any breaking changes in [plugin] latest version", "plugin update safety check", or pastes/describes a list of outdated plugins from a site (or multiple sites) wanting to know what's safe to push. Checks vulnerability feeds, changelogs across every intervening version (not just the target), community reports of regressions (support forums, GitHub, Reddit), and site-specific compatibility risk. Outputs a severity-tiered recommendation (update now / this week / test on staging first / hold), not just a yes/no. Also flags plugins that could be removed (unused, redundant, unmaintained, insecure, useless) with a way to verify the removal is safe, flags active plugins that are unlicensed, disconnected or need re-authentication, and vets every code snippet on the site on every run (obfuscated or malicious code). Does not perform the update or removal itself — research and judgment only.
 ---
 
 ## Goal
 
 Given one or more outdated WordPress plugins, decide what's actually safe to update and how urgently — without blindly trusting "latest is always best" or over-cautiously freezing everything.
 
-Output a per-plugin, severity-tiered recommendation with reasoning, not a flat yes/no.
+Output a per-plugin, severity-tiered recommendation with reasoning, not a flat yes/no. Also flag plugins that shouldn't be on the site at all (Step 7), because every plugin removed is one less thing to update, patch and break.
 
 ---
 
@@ -191,11 +191,88 @@ If Step 1 caught an unreported update, say so plainly in that plugin's entry (e.
 
 If the user only wants the bare minimum (security-only) update pass, filter the output to plugins in the "update now" / "update this week" tiers and explicitly list which plugins were left out and why (e.g. "no known vulnerability, feature update only") — never silently drop plugins from the list without saying so.
 
+After the update tiers, add a **Removal candidates** section per Step 7, an **Unlicensed or disconnected plugins** section per Step 8, and a **Code snippet findings** section per Step 9. Keep them separate so they aren't mistaken for update recommendations. Step 9 is not optional: report it even when it finds nothing ("N snippets read, nothing suspicious").
+
 After delivering the recommendation, ask whether they also want a **post-update QA checklist** — a per-plugin list of specific pages/actions to click through after pushing each update (e.g. "submit a test form entry", "load an Elementor page", "check the consent banner still appears"), scoped to whichever plugins they're actually planning to update. Build it only from the in-scope risks above, plus two or three basic checks (the home page loads, login works, caches cleared). One page per distinct setup, not every page, and no "check the fix works" items unless the user asked for that fix. Don't produce this unasked — it's a distinct, sometimes lengthy deliverable, not an automatic part of the severity-tiered output.
 
 ---
 
+## Step 7: Removal candidates
+
+Run this over the **whole** plugin list from Step 0, not just the ones with updates. It is a separate section in the output, after the update tiers. Reuse the data you already pulled in Step 1 (`last_updated`, `tested`, `requires_php`, `active`, status). No extra research calls unless a candidate needs one.
+
+**Never say "delete X" on its own.** A removal is only safe if the function it provided is still covered, or was never needed. For every candidate, give: why it's a candidate, what covers its job (if anything), how to verify the cover is real, what could break, and what it leaves behind.
+
+**Candidate types:**
+
+- **Useless or default:** Hello Dolly, empty demo plugins, plugins that do nothing on this site.
+- **Inactive:** not running, so it only adds attack surface and update noise. Check first that no active plugin or theme depends on it, and that it holds no data worth exporting (e.g. form entries, logs, settings) before it goes.
+- **Redundant (active):** another active plugin, the theme, the host, the CDN or the cache layer already does the same job. Examples, not exhaustive:
+  - login limiting (Limit Login Attempts) while Wordfence is active
+  - two plugins both injecting the same tracking tag (GA plugin + Site Kit + a header/footer plugin)
+  - two form-entry savers, two SEO plugins, two cache or image-optimisation layers
+  - a header/footer script plugin when a custom code plugin or the theme already does it
+  - a duplicate-post plugin when the editor or another plugin already offers it
+- **One-off tools left installed:** search-replace, importers, migration or debug plugins that were only needed once. Keep them off the site until needed.
+- **Unmaintained:** not updated in about 2 years, not tested with the last 2 or 3 WP major versions, closed or removed from wp.org, or vendor gone. Judge by the Step 1 API fields and the support forum, not gut feel.
+- **Insecure or sketchy:** known unpatched CVE with no fix, pirated or "nulled" premium plugin, unknown author, plugin that phones home or loads remote code unexpectedly.
+
+**Verify before advising removal (the important part):**
+
+1. Name the replacement: which plugin, setting, or layer takes over.
+2. Say where to check that it is switched on and configured, not just installed. Example: for Limit Login Attempts, check Wordfence > Login Security and Firewall > Brute Force Protection are enabled, with lockout thresholds at least as strict. Note any feature the leaving plugin has that the replacement lacks (e.g. a different 2FA method, a lockout log the team relies on).
+3. For duplicate output, confirm from the page source or tag debugger that only one copy fires after removal.
+4. Check what it leaves behind: options and tables (does it clean up on uninstall?), scheduled events, shortcodes or blocks in published content that would render as raw text, redirects or rules stored in the plugin.
+5. Do the removal on staging first, with the same smoke test as an update.
+
+**Tier each candidate:**
+
+- **Remove:** useless or inactive, no dependency, no data worth keeping.
+- **Remove after verifying:** active but redundant. State the exact check from step 2 above and what it must show.
+- **Consolidate:** several plugins doing one job. Say which one to keep and why.
+- **Keep, but flag:** unmaintained or sketchy with no replacement. Say what the replacement options are (point to the wp-plugin-search skill) and what the risk is until then.
+
+**Data-holding plugins: never advise deletion, hand to a dev.** Some plugins hold business data that outlives their active use, even when inactive or apparently abandoned: WooCommerce and its extensions (old orders, customers, subscriptions, tax and invoice records), form and entry plugins (Gravity Forms, Form Vibes, FormsDB), membership, LMS, booking, CRM, email-list, and SEO or redirect plugins (stored redirects, meta). For these, the most you may say is "candidate, **dev to verify**". List what the dev must check before any removal: where the data lives (custom tables, post types, options), whether it is needed for records, legal, accounting or SEO, whether it has been exported and the export tested, and that a full backup exists. Deactivating is not the same as deleting. Deleting a plugin can trigger its uninstall routine and wipe the data, so flag that too. If the data question is unanswered, tier it **Keep, but flag** and say what is unknown.
+
+**Don't over-prune.** Never suggest removing backup, security, SMTP, or management-worker plugins (e.g. ManageWP Worker) unless you have confirmed what replaces them and the user's setup. Don't call a plugin redundant because of its name or category alone: check what it is actually configured to do. If you can't tell whether an active plugin is used, add it to the Step 5 batched question instead of guessing.
+
+**Interaction with updates:** if a removal candidate also has a CVE or pending update and is active, it still gets its update tier until it is actually removed. Say "update now, then plan removal" rather than skipping the update. If it is inactive and being removed, say "don't update, remove".
+
+## Step 8: Active plugins that are unlicensed, disconnected or need re-authentication
+
+An active plugin that is not authenticated often does nothing, or silently stops updating. Flag these on every run, separate from update tiers. Examples: a premium plugin with no valid licence (no updates, no support), Site Kit asking to re-authenticate Google, HubSpot or CookieYes not connected to their account, an image optimiser or SMTP plugin with no API key, a security plugin with the licence expired.
+
+What each state means for the update decision:
+- **No valid licence on a premium plugin:** the update may fail or be unavailable, and the plugin may be running an old, unpatched version. Say so, and say who owns the licence.
+- **Disconnected or re-auth needed:** the update may not fix it, and the feature it provides is probably not working now (e.g. Site Kit reports and dashboards, form or chat sync). Say what stops working. Also ask whether the plugin is still needed at all (feeds Step 7).
+
+How to detect it. Be honest about what is visible from where:
+- **In wp-admin (reliable):** admin notices at the top of the Plugins page and the plugin's own screen, the licence or connection tab, and the Plugins list row text (e.g. "register your licence to receive updates"). If you have wp-admin in a browser, open the Plugins page and each premium or account-linked plugin's settings read-only and note the status. If not, ask the user to check these plugins and list the ones to look at.
+- **From outside wp-admin (partial, indirect only):** expected front-end output that is missing (no GA tag when Site Kit is active), a plugin not offering an update that wp.org or the vendor says exists, plugin assets missing from the page. These suggest a problem but can't confirm it. Don't state "not authenticated" from outside evidence alone: say "looks disconnected, confirm in wp-admin".
+- The Step 0 userscript captures the update row, so licence notices in that row may be missing from its output. Don't treat a clean list as proof every plugin is licensed.
+
+## Step 9: Code snippet vetting (every run, not gated)
+
+Run this on every skill run, whatever the update list says. A malicious or obfuscated snippet has been found on a client site before, and snippet plugins sit outside the normal update and vulnerability feeds, so they are easy to miss.
+
+**Find every place code can be stored:** Simple Custom CSS and JS, Insert Headers and Footers (and similar header/footer plugins), WPCode, Code Snippets (these run PHP: highest risk), Elementor Pro Custom Code, the theme's custom code or JS options, Customizer additional CSS, tag manager injectors. Check the Plugins list for any of these, not just ones the user names. Note that must-use plugins, theme files and PHP files in uploads can't be seen from wp-admin: ask a dev or host to check them, or say they weren't checked.
+
+**Read the code, don't just count snippets.** If you have wp-admin in a browser, read each snippet's editor content read-only (never save, update or delete). If not, ask the user to export or paste them. Some plugins have no export, so reading the editor is the only way. Save a copy under the user's `_my-work/` as a baseline for the next run.
+
+**Flag as suspicious (ask a dev to review, don't delete on your own):**
+- obfuscation: `base64` / `atob`, `eval`, `Function(...)`, `String.fromCharCode`, long hex or unicode escapes, packed or minified blobs with no readable source
+- remote scripts loaded from domains you can't tie to a known service, URL shorteners, raw IPs
+- hidden iframes, `document.write` of external scripts, redirects based on referrer, user agent or logged-in state
+- code that targets search engine bots, mobile visitors only, or logged-out visitors only (typical of malvertising and SEO spam)
+- on PHP snippet plugins: `wp_insert_user`, role changes, `file_put_contents`, `wp_remote_get` followed by execute, creating options or cron jobs that run remote code
+- a snippet you can't explain, an unexpected author, or a creation or modified date that doesn't fit the site's history
+- tracking pixels or tags that don't match what the client says they use
+
+**Also flag, as housekeeping (not security):** broken syntax, duplicate tracking tags, snippets targeting plugins or forms that no longer exist, draft or inactive leftovers.
+
+Compare to the last baseline if one exists: new or changed snippets since last run are the first thing to check.
+
 ## Notes on scope
 
-- This skill decides *what's safe to update*, not how to deploy it. For pushing the update itself, use WP-CLI (`wp-wpcli-and-ops` skill) for a single site, or ManageWP's bulk update for many.
+- This skill decides *what's safe to update and what could be removed*, not how to deploy either. For pushing the update itself, use WP-CLI (`wp-wpcli-and-ops` skill) for a single site, or ManageWP's bulk update for many.
 - No persistent cache of plugin safety verdicts across sessions — this data goes stale within days of a new release, and a shared "looks safe" verdict reused across client sites is exactly how one bad call propagates. If checking many sites that share plugins in a single run, it's fine to reuse a lookup already done earlier in that same session — just don't carry it into a future session.
