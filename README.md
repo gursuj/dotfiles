@@ -206,3 +206,4 @@ until it's fully folded into this repo.
    `chezmoi apply`.
 
 See `TODO.md` for open items.
+- `ssh-prompt-trace` — custom-authored, no upstream CLI source. Read-only snapshot + signature table to find what triggered a gpg-agent/pinentry passphrase prompt on Windows (known cause: Paseo background fetch). Added 2026-12-01; `~/.claude/skills/ssh-prompt-trace` is a junction to `~/.agents/skills/ssh-prompt-trace`.
