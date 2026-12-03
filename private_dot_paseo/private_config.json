@@ -5,6 +5,9 @@
     "mcp": {
       "injectIntoAgents": true
     },
+    "browserTools": {
+      "enabled": true
+    },
     "agentProfiles": [
       {
         "id": "agent_profile_mx1ln8v9_xfbxcstia2k",
