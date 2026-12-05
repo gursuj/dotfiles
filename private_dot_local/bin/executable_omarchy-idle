@@ -29,7 +29,14 @@ hypr_dpms() {
     hyprctl dispatch "hl.dsp.dpms({ action = \"$action\" })" >/dev/null 2>&1 || true
 }
 
+# Keep awake (bar toggle) = flag file. Skip every idle-down action while set.
+stay_awake() { [ -f "$HOME/.local/state/omarchy/indicators/stay-awake" ]; }
 case "${1:-run}" in
+  dpms-off | kbd-off | dim | suspend) stay_awake && exit 0 ;;
+esac
+
+case "${1:-run}" in
+  suspend) systemctl suspend ;;
   dpms-off) hypr_dpms off ;;
   dpms-on) hypr_dpms on ;;
   kbd-off) brightnessctl -s -d tpacpi::kbd_backlight set 0 >/dev/null 2>&1 || true ;;
@@ -55,6 +62,6 @@ case "${1:-run}" in
       resume "$0 undim" \
       timeout 630 "$0 dpms-off" \
       resume "$0 dpms-on" \
-      timeout 1200 "systemctl suspend"
+      timeout 1200 "$0 suspend"
     ;;
 esac
