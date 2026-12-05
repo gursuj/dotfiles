@@ -5,6 +5,26 @@ dotfiles repo. Kept separate from `README.md` so the README stays a clean curren
 reference and this file stays the historical "why" record. Referenced from `AGENTS.md` and
 `README.md` so any agent working in this repo picks it up.
 
+## t14 merged into main: pre-t14 snapshot hashes (2026-12-05)
+
+The t14 branch (Omarchy/Hyprland work, 85 commits) was merged into `main` as `03308e8`
+(`main` fast-forwarded to it; `t14` is the same commit).
+
+- **Last main commit before the merge: `176f064`.** This is the Windows/cross-platform
+  line as it stood, and the snapshot of the pre-t14 Linux (IdeaPad/arch, `machine_kind`
+  `arch`) configs. `git checkout 176f064` to get them back.
+- Branch-point (last commit both sides shared): `06b864b`.
+- `machine_kind` `arch` is now `t14` everywhere. A box still initialised with `arch` needs
+  `chezmoi init --force` to re-prompt.
+- Conflicts resolved in favour of t14 (superset): `sync-extension-shortcuts.py`, starship,
+  evrd-addr, firefox-performance. Paseo took main's `modify_` script (t14's tracked
+  `private_config.json` dropped, `browserTools` added to the modify template, Linux only).
+- Windows impact review (what the merge changes there despite `.chezmoiignore`):
+  starship (`❯`/`✗`/`…` glyphs, ssh-only host), opencode.jsonc (dcp plugin dropped),
+  tridactylrc (autofocus, `<C-f>`/`<C-a>` unbound, no auto visual mode), herdr config
+  (rewritten around the Omarchy tmux mirror), cch/antidote install scripts (pinned, cch
+  installs to `~/.local` prefix), Zed settings include (now pulls a `{{ }}` template raw).
+
 ## Extension shortcuts are not in `prefs.js` (2026-11-08)
 
 Two extraction attempts on the IdeaPad came up empty because they looked for `commands.*` in
