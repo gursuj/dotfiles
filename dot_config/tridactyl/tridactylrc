@@ -17,6 +17,8 @@ set allowautofocus true
 unbind <C-e>
 unbind <C-y>
 unbind <C-d>
+" Ctrl-A was urlincrement (bumps number in URL, reloads page). Give back to Firefox/page (select all).
+unbind <C-a>
 
 " Smooth scroll, 60px steps (vimium defaults).
 set smoothscroll true
