@@ -1,0 +1,40 @@
+{{- /* chezmoi:modify-template */ -}}
+{{- /*
+  Merges the settings we care about into the live ~/.paseo/config.json and
+  leaves everything else alone. Paseo rewrites this file itself (for example
+  the plugins block, which holds machine-specific install paths), so a plain
+  tracked copy would wipe those on every apply.
+  Maps merge deeply. Lists (like terminalProfiles) are replaced whole.
+*/ -}}
+{{- $live := dict -}}
+{{- if .chezmoi.stdin -}}
+{{-   $live = .chezmoi.stdin | fromJson -}}
+{{- end -}}
+{{- $want := dict
+  "version" 1
+  "pluginsEnabled" true
+  "daemon" (dict
+    "listen" "127.0.0.1:6767"
+    "mcp" (dict "injectIntoAgents" true)
+    "cors" (dict "allowedOrigins" (list "https://app.paseo.sh"))
+    "relay" (dict "enabled" true))
+  "app" (dict "baseUrl" "https://app.paseo.sh")
+  "agents" (dict "providers" (dict
+    "codex" (dict "enabled" false)
+    "copilot" (dict "enabled" false)
+    "pi" (dict "enabled" false)
+    "hermes" (dict "enabled" (ne .chezmoi.os "windows"))))
+-}}
+{{- if eq .chezmoi.os "windows" -}}
+{{- /* Paseo has no "default shell" setting, so a profile is the workaround for pwsh. */ -}}
+{{-   $_ := set $want.daemon "terminalProfiles" (list
+        (dict "id" "pwsh" "name" "PowerShell 7" "command" "pwsh.exe" "args" (list "-NoLogo"))
+        (dict "id" "claude" "name" "Claude Code" "command" "claude" "args" (list "{{{prompt}}}") "icon" "claude")
+        (dict "id" "opencode" "name" "OpenCode" "command" "opencode" "args" (list "--prompt={{{prompt}}}") "icon" "opencode")) -}}
+{{- else -}}
+{{- /* Linux only: browser tools enabled on the t14, DeepSeek key only exists there. */ -}}
+{{-   $_ := set $want.daemon "browserTools" (dict "enabled" true) -}}
+{{-   $_ := set $want.daemon "agentProfiles" (list
+        (dict "id" "agent_profile_mx1ln8v9_xfbxcstia2k" "name" "OpenCod DeepSeek V4.1 Flash" "provider" "opencode" "model" "deepseek/deepseek-flash" "modeId" "build" "thinkingOptionId" "high")) -}}
+{{- end -}}
+{{- mergeOverwrite $live $want | toPrettyJson }}

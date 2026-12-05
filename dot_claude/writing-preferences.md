@@ -60,8 +60,12 @@ start, don't draft and then rewrite.
 - Soften decisive verdicts on other people's tickets/work: "I think this can
   be closed" over "I'd close this as worksforme" — the latter is presumptuous
   when it's not yours to close.
-- Formal WPC comms: address Nirmal as "Hello Nirmal ji", not "Hey" — the "ji"
-  suffix is standard at WPC for Nepali team members and conveys respect.
+- Formal WPC comms: address a Nepali team member as "Hello <Name> ji", not
+  "Hey" — the "ji" suffix is standard at WPC and conveys respect. The
+  same applies to anyone named in the body ("<Name> ji"), not only the
+  salutation.
+- Credit people by name for what they did (built it, reviewed the MR). Plain
+  and factual, no flattery.
 
 ## Structure
 
@@ -92,6 +96,24 @@ people, not just devs.
   outcome — end on the last point.
 - Precise plain nouns over vague ones ("that subdomain" not "that link").
 - Say a point once. Don't restate it at the end of the same paragraph.
+
+## Requests to a senior or another team (e.g. asking DevOps for a change)
+
+Keep it short. Use this order.
+
+- Context first: who built it, when, where it runs now, how it was tested.
+  Facts only, with names. The reader should understand the situation before
+  the ask.
+- Then the ask, as a polite request: "Would like to request changes to X so
+  that Y." Say what outcome you want, not just the task.
+- Then what you already tried, with the link (MR, ticket). Name who reviewed
+  it. Point the reader at the one thing you most want their view on ("mainly
+  adding PHPStan checks"), so they don't have to guess.
+- Finish with the priority and the reason for it: "Can be considered low
+  priority since the plugin is already live and no code has changed." No
+  closing pleasantries after it.
+- Soft verbs for the senior's part ("please see if any improvements can be
+  made") over instructions. Keep each sentence to one idea.
 
 ## Formatting for copy-paste output
 
