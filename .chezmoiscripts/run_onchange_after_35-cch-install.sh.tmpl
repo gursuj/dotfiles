@@ -60,4 +60,10 @@ fi
 # active node version's own dir, so a node bump orphans `ch` ("ch is not
 # provided by the active node"). ~/.local/bin is on PATH; the ch shebang is
 # `env node`, so it runs on whatever node is active.
+{{ if eq .chezmoi.os "windows" -}}
+# Windows: npm's default prefix (%APPDATA%\npm) is user-writable, on PATH, and where the
+# .cmd shims must go. ~/.local/bin is not on PATH there.
+npm install -g "$build_dir"
+{{- else -}}
 npm install -g --prefix "$HOME/.local" "$build_dir"
+{{- end }}

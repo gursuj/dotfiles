@@ -1,6 +1,5 @@
-{{/* Windows target for Zed's settings. Zed reads %APPDATA%\Zed on Windows, not
-   ~/.config/zed, so this just includes the single shared source (the Linux one at
-   dot_config/zed/private_settings.json.tmpl). Edit that file, not this one. Same
-   pattern as Handy's settings_store.json.tmpl. The include takes the literal
-   source path, `.tmpl` and `private_` prefix included. */ -}}
-{{- include "dot_config/zed/private_settings.json.tmpl" -}}
+{{- /* Windows target for Zed settings (Zed reads %APPDATA%\Zed there, not ~/.config/zed).
+   Shares one body with the Linux target through .chezmoitemplates/zed-settings.json.tmpl.
+   Edit that file, not this one. Use `template`, not `include`: include would copy the
+   {{ }} directives in raw. */ -}}
+{{ template "zed-settings.json.tmpl" . }}
