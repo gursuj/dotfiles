@@ -1,1 +1,1 @@
-git:tomgrin10/paseo-switcher
+tomgrin10/switcher
