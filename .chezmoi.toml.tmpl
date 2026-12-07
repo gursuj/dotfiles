@@ -56,10 +56,11 @@ encryption = "age"
    device sentinel "NUL:" (colon included) when there's no destination file on disk. Git for
    Windows' diff.exe only understands "/dev/null", not "NUL:", and errors with
    "diff: NUL:: No such file or directory". Route through sh -c to swap that sentinel for
-   /dev/null before calling the real diff. */}}
+   /dev/null (or an empty temp dir when the other side is a directory, e.g. a new skill
+   folder) before calling the real diff. */}}
 [diff]
     command = "sh"
-    args = ["-c", "a=$1; b=$2; label=$a; [ \"$label\" = 'NUL:' ] && label=$b; printf '\\n\\033[1m%s\\033[0m\\n' \"$label\"; [ \"$a\" = 'NUL:' ] && a=/dev/null; [ \"$b\" = 'NUL:' ] && b=/dev/null; exec {{ $diffCmd }} --color=always --strip-trailing-cr \"$a\" \"$b\"", "diffwrap", "{{ "{{ .Destination }}" }}", "{{ "{{ .Target }}" }}"]
+    args = ["-c", "a=$1; b=$2; label=$a; [ \"$label\" = 'NUL:' ] && label=$b; printf '\\n\\033[1m%s\\033[0m\\n' \"$label\"; [ \"$a\" = 'NUL:' ] && { if [ -d \"$b\" ]; then a=$(mktemp -d); else a=/dev/null; fi; }; [ \"$b\" = 'NUL:' ] && { if [ -d \"$a\" ]; then b=$(mktemp -d); else b=/dev/null; fi; }; exec {{ $diffCmd }} -rN --color=always --strip-trailing-cr \"$a\" \"$b\"", "diffwrap", "{{ "{{ .Destination }}" }}", "{{ "{{ .Target }}" }}"]
     exclude = ["scripts"]
 {{- else }}
 [diff]
