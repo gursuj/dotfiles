@@ -59,7 +59,8 @@
   },
   "vim_mode": true,
   // From the t14's live config: the bar/editor font and Zed's own icon theme.
-  "buffer_font_family": "JetBrainsMono Nerd Font",
+  // Same font, different family name: Windows installs it as "JetBrainsMono NF".
+  "buffer_font_family": "{{ if eq .chezmoi.os "windows" }}JetBrainsMono NF{{ else }}JetBrainsMono Nerd Font{{ end }}",
   "icon_theme": {
     "mode": "system",
     "light": "Zed (Default)",
