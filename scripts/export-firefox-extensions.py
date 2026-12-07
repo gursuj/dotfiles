@@ -1,20 +1,19 @@
 #!/usr/bin/env python3
-"""Export the active Firefox/Waterfox profile's extension list into the repo.
+"""Export the active Firefox/Waterfox profile's extension list to a local file.
 
 Firefox Sync carries the extensions themselves (and any `storage.sync` data), but
 not their *settings* -- those live in the profile's storage/default/ IndexedDB,
-which is per-profile and not portable. So the repo keeps a list of what should be
-installed, and the per-extension export files (uBlock backup, Dark Reader export,
-Tridactyl's :mktridactylrc, Sideberry's settings JSON) cover the settings.
+which is per-profile and not portable. So this keeps a list of what is installed,
+and the per-extension export files (uBlock backup, Dark Reader export, Tridactyl's
+:mktridactylrc, Sideberry's settings JSON) cover the settings.
 
-Writes the chezmoi source copy, never the deployed one -- same rule as
-sync-search-engines.py: only `chezmoi apply` writes deployed paths.
+The list is local only and never committed: the repo is public, and an extension
+list (plus the profile path in its header) is useful to anyone fingerprinting you.
 
 Usage: export-firefox-extensions.py [firefox|waterfox]   (default: firefox)
 """
 
 import json
-import subprocess
 from configparser import ConfigParser
 import sys
 from pathlib import Path
@@ -38,9 +37,8 @@ BUILTIN = {
 
 
 def source_path() -> Path:
-    repo = subprocess.run(["chezmoi", "source-path"], capture_output=True, text=True).stdout.strip() \
-        or str(Path.home() / ".local/share/chezmoi")
-    return Path(repo) / "dot_config/firefox-tweaks/extensions.txt"
+    # Outside the chezmoi source on purpose, so it can't be committed by accident.
+    return Path.home() / ".config/firefox-tweaks/extensions.txt"
 
 
 def active_profile(browser: str) -> Path:
