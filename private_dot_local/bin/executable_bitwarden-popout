@@ -23,4 +23,27 @@ if [ -n "$uuid" ]; then
 else
   url="https://vault.bitwarden.com"
 fi
-exec firefox --new-window "$url"
+
+# Float the new window at 80% of the usable monitor area, centred. Done here, not
+# from a Hyprland title hook: the popout's title stays plain "Mozilla Firefox", and a
+# title match also floated Bitwarden tabs in normal windows. Diffing window addresses
+# before/after launch targets only the window this script opened.
+clients() { hyprctl clients -j 2>/dev/null | jq -r '.[] | select(.class=="firefox") | .address' | sort; }
+if command -v hyprctl >/dev/null && command -v jq >/dev/null; then
+  before=$(clients)
+  firefox --new-window "$url" &
+  for _ in $(seq 1 50); do
+    sleep 0.1
+    addr=$(comm -13 <(printf '%s\n' "$before") <(clients) | head -1)
+    [ -n "$addr" ] && break
+  done
+  [ -n "${addr:-}" ] || exit 0
+  read -r w h < <(hyprctl monitors -j | jq -r '.[] | select(.focused) |
+    "\((.width / .scale - .reserved[0] - .reserved[2]) * 0.8 | floor) \((.height / .scale - .reserved[1] - .reserved[3]) * 0.8 | floor)"')
+  t="window = \"address:$addr\""
+  hyprctl dispatch "hl.dsp.window.float({ action = \"on\", $t })" >/dev/null
+  hyprctl dispatch "hl.dsp.window.resize({ x = $w, y = $h, relative = false, $t })" >/dev/null
+  hyprctl dispatch "hl.dsp.window.center({ $t })" >/dev/null
+else
+  exec firefox --new-window "$url"
+fi

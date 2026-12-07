@@ -201,18 +201,19 @@ end
 
 hl.on("window.open", arrange_on_scratchpad)
 
--- Bitwarden vault window (bitwarden-popout): a CLI-opened Firefox window cannot
--- be a chrome-less popup, so at least float it, at the scratchpad's size (80% of
--- the monitor, centred). The title is set after map, so a static window rule
--- never matches -- float from the title event, once per window, so a manual
--- re-tile is not undone on the next title change.
-local bitwarden_arranged = {}
+-- Bitwarden extension popout (opened from the extension's pop-out button or a
+-- browser shortcut, so the launcher script never sees it). Firefox sets the title
+-- after map, so a static windowrule cannot match: float from the title event.
+-- Match the extension page's own title, not any "Bitwarden" tab (the web vault in
+-- a normal window must stay tiled). `bitwarden_seen` makes it once per window, so
+-- a manual re-tile survives later title changes; cleared on close.
+local bitwarden_seen = {}
 hl.on("window.title", function(window)
   if not (window and window.class == "firefox") then return end
-  if not (window.title or ""):match("^Bitwarden") then return end
+  if not (window.title or ""):match("^Extension: %(Bitwarden Password Manager%)") then return end
   local id = tostring(window.address)
-  if bitwarden_arranged[id] then return end
-  bitwarden_arranged[id] = true
+  if bitwarden_seen[id] then return end
+  bitwarden_seen[id] = true
 
   local monitor = window.monitor
   if not (monitor and monitor.width and monitor.scale and monitor.scale > 0) then return end
@@ -228,6 +229,10 @@ hl.on("window.title", function(window)
     window = window,
   }))
   hl.dispatch(hl.dsp.window.center({ window = window }))
+end)
+
+hl.on("window.close", function(window)
+  if window then bitwarden_seen[tostring(window.address)] = nil end
 end)
 
 -- Same arrangement when a window is *moved* there (SUPER+SHIFT+S). The window
