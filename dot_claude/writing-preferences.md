@@ -97,6 +97,16 @@ people, not just devs.
 - Precise plain nouns over vague ones ("that subdomain" not "that link").
 - Say a point once. Don't restate it at the end of the same paragraph.
 
+## Opportunity and finding write-ups
+
+- Open with what the client or reader said they need, then what broke.
+  Use counts ("three pages", "309 pages checked") over "several" or "many".
+- Say how it was checked and how much was covered, in one sentence.
+- Say what was applied and what was only advised. If a fix would change where
+  sensitive data goes (for example swapping a form for one that submits
+  elsewhere), say so, and say you advised getting access and investigating
+  first rather than changing it directly.
+
 ## Requests to a senior or another team (e.g. asking DevOps for a change)
 
 Keep it short. Use this order.
