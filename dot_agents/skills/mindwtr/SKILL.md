@@ -48,7 +48,14 @@ Avoid typographic punctuation (`·`, `—`, smart quotes) in request bodies sent
 
 Every request needs `Authorization: Bearer <token>`. Store the token in the `MINDWTR_API_TOKEN` environment variable — never write it into a file. (VPS-side copy of the token lives at `/etc/mindwtr-cloud/token`, `640`, `root:mindwtr-secrets`.)
 
-**Arch machine only:** the token is in the GNOME keyring (`secret-tool`, service `mindwtr`). If the variable is unset in the Bash tool, requests fail. Only when you want to use this skill or do a Mindwtr API lookup: run the `gtd-token` alias (defined in `~/.config/shell/arch-aliasrc`) in the shell, then restart the terminal agent so it inherits the variable. Running it inside a session doesn't help, since the Bash tool doesn't keep shell state. No need to run it before every agent session. To check without printing the token: `secret-tool lookup service mindwtr | wc -c` (expect 65). Other machines set `MINDWTR_API_TOKEN` their own way.
+**Arch machine only:** the token is in the GNOME keyring (`secret-tool`, service `mindwtr`). Don't rely on `MINDWTR_API_TOKEN` or the `gtd-token` alias + restart. Instead, fetch the token inline on every call, so it never lands in env, files or the transcript (verified 2026-12-08):
+
+```bash
+curl -s 'https://gtd.gurungsujal.com.np/v1/tasks/<id>' \
+  -H "Authorization: Bearer $(secret-tool lookup service mindwtr)" | jq .
+```
+
+Never `echo` or print the token. To check it exists without printing: `secret-tool lookup service mindwtr | wc -c` (expect 64, observed 2026-12-08). Other machines set `MINDWTR_API_TOKEN` their own way.
 
 | Need | Request |
 |------|---------|
