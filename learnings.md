@@ -1344,10 +1344,23 @@ Relaunching from the Start menu did not fix it (still `git ENOENT`).
 Fix: kill all `Paseo.exe` processes and start `Programs\Paseo\Paseo.exe` from a shell that has
 the full PATH (`Start-Process` in pwsh). `paseo provider ls` then showed `claude` available.
 
-Why the Start menu launch had a bad PATH: Explorer had a stale environment. Explorer reads the
-registry PATH once, when it starts, and the Start menu launches Paseo from it. Confirmed:
-restarting Explorer fixed Start menu launches, no logout needed. (Why Explorer's PATH went
-stale in the first place was not tracked down.)
+Why the Start menu launch had a bad PATH: Explorer's own environment was missing the user PATH.
+Launched from Explorer, Paseo inherits that. Confirmed: restarting Explorer from a shell fixed it.
+
+It came back on 2026-12-09 (same symptoms), so the restart is a workaround, not a fix. Findings
+from that day, read from each process's PEB (a small P/Invoke script):
+- Explorer (started 06:15 by `userinit`, normal) had a 558-char PATH: the machine PATH only.
+  No `git`, no `~\.localin`.
+- Other processes from the same login (`sihost`, `PowerToys`, `WindowsTerminal`) had the full
+  4390-char PATH (558 machine + 3831 user). So the login env was fine and Explorer lost the user
+  part afterwards.
+- Broadcasting `WM_SETTINGCHANGE "Environment"` did not restore it. Restarting Explorer from a
+  shell did (new Explorer: 4390 chars).
+- The user PATH is 3831 chars of plain `REG_SZ` (machine PATH is `REG_EXPAND_SZ`, 558).
+
+Hypothesis, NOT tested: Explorer drops a long user PATH when it refreshes its env on a settings
+change. To test: trim the user PATH under 2048 chars, trigger a refresh, re-read Explorer's PATH.
+Until then, expect it to recur after a login or an env change.
 
 Next time:
 - Check `daemon.log` for `spawn git ENOENT` and `Provider '...' is not available` before
@@ -1356,4 +1369,29 @@ Next time:
 - Closing the window leaves the daemon running. Kill the processes to get a fresh env.
 - If a Start menu launch is broken but a shell launch works, restart Explorer:
   `taskkill /F /IM Paseo.exe`, `taskkill /F /IM explorer.exe; start explorer.exe`, then
-  relaunch Paseo. Logging off is not needed.
+  relaunch Paseo. Logging off is not needed, but expect to repeat this (see above).
+- To see what a process really inherited, compare its PATH length to the registry (user plus
+  machine). Explorer at 558 chars means the user PATH is missing.
+
+## starship mosh_host timeout and herdr prefix+n clash on Windows (2026-12-09)
+
+Both came from Linux-machine config merged into the shared files.
+
+- starship: `[custom.mosh_host]` runs `when = test -n "$MOSH_CONNECTION" ...` through a shell on
+  every prompt. `test` is POSIX, so on Windows starship timed out at `command_timeout = 200`
+  (`[WARN] ... custom command ... timed out`). The block shows the hostname in a mosh session
+  that has no `SSH_CONNECTION`, which never happens locally on Windows. `starship.toml` is now
+  `starship.toml.tmpl` and the block is Linux/macOS only. The `username` and `hostname` modules
+  stay as they were (plain env-var checks, no shell).
+- herdr: `next_tab` had `prefix+n` (tmux style, from the Linux merge) and the Windows
+  new-Claude-tab helper is also on `prefix+n`. A key can only drive one action, so herdr kept
+  `next_tab`, disabled the helper and showed a config error in the UI. Log line:
+  `config diagnostic prefix+n: kept keys.next_tab, disabled keys.command[1].key`. On Windows
+  `next_tab` is now `["alt+right", "prefix+tab"]`. Check with `herdr server reload-config`,
+  which returns `diagnostics: []` when clean. The `tab_bar_right` clock was never the problem.
+- pwsh "Loading personal and system profiles took 653ms" is PowerShell's own slow-profile
+  warning, not caused by the above. Per-statement timing (interactive path): PSReadLine Vi setup
+  ~394ms (module autoload, needed anyway), `starship init` ~386ms, gpg-agent warmup ~130ms,
+  `zoxide init` ~110ms, the rest 60ms or less each. The profile header already records why
+  starship and zoxide init can't be cached. Nothing worth changing: only the gpg warmup is
+  movable (~130ms, into a background runspace), and it adds complexity for little.
