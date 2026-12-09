@@ -19,13 +19,17 @@ format = "[$hostname]($style) "
 style = "bold cyan"
 trim_at = "."
 
+{{ if ne .chezmoi.os "windows" -}}
 # mosh sets only MOSH_CONNECTION when SSH_CONNECTION is absent (e.g. mosh from a
 # local tmux), so cover that case explicitly. Costs nothing locally: `when` gates it.
+# Not on Windows: `test` is a POSIX command, so starship spawns a shell for nothing and
+# times out on every prompt. Windows never has a local mosh session anyway.
 [custom.mosh_host]
 when = '''test -n "$MOSH_CONNECTION" && test -z "$SSH_CONNECTION"'''
 command = "hostname"
 format = "[$output]($style) "
 style = "bold cyan"
+{{- end }}
 
 [character]
 error_symbol = "[✗](bold cyan)"
