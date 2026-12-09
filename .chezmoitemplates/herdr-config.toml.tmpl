@@ -85,7 +85,13 @@ rename_tab = "prefix+shift+t"
 close_tab = "prefix+shift+x"
 switch_tab = ["prefix+1..9", "alt+1..9"]
 previous_tab = ["prefix+p", "alt+left", "prefix+shift+tab"]
+{{ if eq .chezmoi.os "windows" -}}
+# No prefix+n here on Windows: it is bound below to the new-Claude-tab helper, and a key can
+# only drive one action (herdr disables the helper and shows a config error otherwise).
+next_tab = ["alt+right", "prefix+tab"]
+{{ else -}}
 next_tab = ["prefix+n", "alt+right", "prefix+tab"]
+{{ end -}}
 
 # herdr's defaults put pane cycling on prefix+tab / prefix+shift+tab; both keys
 # are wanted for tab navigation here, and a key can only drive one action, so
