@@ -1,5 +1,5 @@
-;; Caps Lock becomes a layer key: tap = backtick (shift+tap = tilde, since
-;; shift+grv is tilde at the OS level), hold = an Fn-style layer.
+;; Caps Lock is a pure layer key: hold = an Fn-style layer, a lone tap does
+;; nothing (it used to send backtick, which fired by accident).
 ;; Physical CapsLock is fully intercepted here, so its lock/toggle behavior
 ;; is gone unless remapped back explicitly.
 
@@ -72,9 +72,9 @@
 )
 
 (deflayer base
-  (tap-hold 200 200 grv (layer-while-held fn))
+  (layer-while-held fn)
   _
-  2    3    4    5    6    7    8    9    0    -    =
+  2    3   4    5    6    7    8    9    0    -    =
   w    a    s    d
   (tap-hold-release 200 200 lmet (multi lmet (layer-while-held media))) _    _    _    _
 )
@@ -117,9 +117,9 @@
 )
 
 (deflayer base
-  (tap-hold 200 200 grv (layer-while-held fn))
+  (layer-while-held fn)
   _
-  1    2    3    4    5    6    7    8    9    0    -    =
+  1   2    3    4    5    6    7    8    9    0    -    =
   w    a    s    d
 )
 
