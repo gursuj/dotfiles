@@ -336,3 +336,16 @@ o.window({ class = "^(ff2mpv)$" }, {
   keep_aspect_ratio = true,
   border_size       = 0,
 })
+
+-- sane-break: float its dialog-style windows (Meeting Mode, Focus Mode,
+-- Postpone, settings), all titled "<Name> — Sane Break" with an em-dash. The
+-- break reminder ("Break reminder - Sane Break", ASCII hyphen) and the
+-- full-screen break windows don't match, so they stay as they are. A static
+-- windowrule never floated these (and the title event fires before map, when
+-- float is a no-op), so float from the open event.
+hl.on("window.open", function(window)
+  if not (window and window.class == "sane-break") then return end
+  if not (window.title or ""):match(" — Sane Break$") then return end
+  hl.dispatch(hl.dsp.window.float({ action = "on", window = window }))
+  hl.dispatch(hl.dsp.window.center({ window = window }))
+end)
