@@ -349,3 +349,16 @@ hl.on("window.open", function(window)
   hl.dispatch(hl.dsp.window.float({ action = "on", window = window }))
   hl.dispatch(hl.dsp.window.center({ window = window }))
 end)
+
+-- qBittorrent: float its dialogs (Add torrent, whose title is the torrent's
+-- name, plus Options etc.) but not the main window. Same class and no other
+-- property tells them apart, so go by title: the main window always has
+-- "qBittorrent" in it ("qBittorrent v5.3.1", or "[D: .., U: ..] qBittorrent ..."
+-- with speeds in the title). Float from the open event, as for sane-break.
+hl.on("window.open", function(window)
+  if not (window and window.class == "org.qbittorrent.qBittorrent") then return end
+  local title = window.title or ""
+  if title == "" or title:find("qBittorrent", 1, true) then return end
+  hl.dispatch(hl.dsp.window.float({ action = "on", window = window }))
+  hl.dispatch(hl.dsp.window.center({ window = window }))
+end)
