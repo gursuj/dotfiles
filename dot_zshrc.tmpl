@@ -16,6 +16,9 @@ export PATH="$PATH:$HOME/.cargo/bin/"
 # for better scrolling, launch w/ flags --ozone-platform=wayland --enable-features=TouchpadOverscrollHistoryNavigation,ImpulseScrollAnimations
 export OZONE_PLATFORM=wayland
 export ELECTRON_OZONE_PLATFORM_HINT=auto
+
+# https://github.com/tobi/try
+eval "$(try init ~/src/tries)"
 {{- end }}
 
 # Auto-fix `wp` inside Local by Flywheel site directories (DB socket mismatch).
