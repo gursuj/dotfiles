@@ -279,6 +279,12 @@ local function arrange_pip(window)
   -- corner, over the bars (the old reserved-area maths left it ~26px short).
   local width = monitor.width / monitor.scale
   local height = monitor.height / monitor.scale
+  -- The BenQ keeps a reserved strip at the bottom (monitors.lua), so windows
+  -- stop short of the screen edge. Follow that crop there; other monitors,
+  -- including other HDMI ones, keep the real corner.
+  if (monitor.description or "") == "BNQ BenQ GW2270 3BG00085019" then
+    height = height - ((monitor.reserved or {}).bottom or 0)
+  end
   -- move{relative=false} takes layout coordinates, not monitor-relative ones, so
   -- the monitor's own origin has to be added: without it a PiP on a monitor not
   -- at 0,0 (HDMI sits above the panel at y = -864) landed on the wrong screen.

@@ -48,7 +48,19 @@ hl.env("GDK_SCALE", tostring(omarchy_gdk_scale))
 -- out of the work area -- 40 px, half of the 80 px the IdeaPad used. The laptop
 -- stays at 0x0, so with nothing plugged in it still starts at the top.
 --
--- Kept on ONE line on purpose: omarchy-hyprland-monitor-scaling's persist_scale
--- only rewrites single-line rules with a plain scale value, and the display
--- widget's scale chips go through it.
-hl.monitor({ output = "HDMI-A-1", mode = "preferred", position = "auto-up", scale = 1.25, reserved = { bottom = 40 } })
+-- Only this BenQ gets the strip (matched by make/model/serial), not other HDMI
+-- displays. Set by description on load and hotplug. A desc: rule here would be
+-- replaced by Omarchy's saved per-monitor settings, but a reserved-only update
+-- by connector name merges and leaves scale/position alone.
+hl.monitor({ output = "HDMI-A-1", mode = "preferred", position = "auto-up", scale = 1.25 })
+
+local RESERVED_DESC = "BNQ BenQ GW2270 3BG00085019"
+local function reserve_bottom(monitor)
+  if monitor and monitor.description == RESERVED_DESC then
+    hl.monitor({ output = monitor.name, reserved = { bottom = 40 } })
+  end
+end
+for _, monitor in ipairs(hl.get_monitors()) do reserve_bottom(monitor) end
+hl.on("monitor.added", function(monitor)
+  hl.timer(function() reserve_bottom(monitor) end, { type = "oneshot", timeout = 300 })
+end)

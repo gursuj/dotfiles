@@ -1395,3 +1395,24 @@ Both came from Linux-machine config merged into the shared files.
   `zoxide init` ~110ms, the rest 60ms or less each. The profile header already records why
   starship and zoxide init can't be cached. Nothing worth changing: only the gpg warmup is
   movable (~130ms, into a background runspace), and it adds complexity for little.
+
+## Per-monitor bottom crop: BenQ only, by description (2026-12-18)
+
+The 40 px `reserved.bottom` on the BenQ GW2270 used to sit on the `HDMI-A-1` rule in
+`monitors.lua`, so any display on that port got it. Now it's scoped to the one monitor.
+
+- **A `desc:` rule in `monitors.lua` does not stick.** Omarchy's saved per-monitor settings
+  (`monitor-settings.lua`, state in `~/.local/state/omarchy/monitors/settings`) re-apply by
+  connector name and replace it, so the `reserved` is lost. A `desc:` rule also replaces the
+  whole rule: a reserved-only one reset the BenQ to scale 1 at y = 0 (reload fixes it).
+- **What works:** keep the plain `HDMI-A-1` rule (mode/position/scale), then call
+  `hl.monitor({ output = monitor.name, reserved = { bottom = 40 } })` when
+  `monitor.description == "BNQ BenQ GW2270 3BG00085019"`. A reserved-only update by connector
+  name merges and leaves scale/position alone. Run it over `hl.get_monitors()` on load and from
+  `monitor.added` (300 ms timer).
+- `arrange_pip` (`looknfeel.lua`) subtracts `monitor.reserved.bottom` only for that same
+  description. Other monitors, including other HDMI ones, keep the real bottom-right corner.
+- The old "keep the rule on ONE line for persist_scale" comment was stale: persistence is the
+  state file now, and `hypr/monitors.lua` is never written by Omarchy.
+- `chezmoi apply` warning "config file template has changed" = `~/.config/chezmoi/chezmoi.toml`
+  older than `.chezmoi.toml.tmpl`. `chezmoi init` regenerates it. Harmless.
