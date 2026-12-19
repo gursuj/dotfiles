@@ -87,7 +87,10 @@ o.bind("SUPER + COMMA", "Bitwarden", o.launch("bitwarden-popout"))
 -- SUPER+SHIFT+ALT+arrows / SUPER+SHIFT+CTRL+arrows monitor binds stay as well.
 hl.unbind("SUPER + A")
 o.bind("SUPER + A", "Move workspace to upper monitor", o.workspaces.move_to_monitor("u"))
-o.bind("SUPER + D", "Move workspace to lower monitor", o.workspaces.move_to_monitor("d"))
+-- rebind (not bind): Omarchy's default SUPER+D is "Agent dialogue" (omarchy-voice
+-- toggle). Plain bind stacked both actions on one key. Voice moved to SUPER+ALT+V.
+o.rebind("SUPER + D", "Move workspace to lower monitor", o.workspaces.move_to_monitor("d"))
+o.bind("SUPER + ALT + V", "Agent dialogue (Omarchy Voice)", "omarchy-voice toggle")
 -- SHIFT+A was the ChatGPT web app, SHIFT+D the Docker TUI; both replaced. The
 -- Docker TUI moves to CTRL+SHIFT+D (needs lazydocker installed, else it no-ops).
 o.rebind("SUPER + SHIFT + A", "Send window to upper monitor", o.workspaces.move_window_to_monitor("u"))
