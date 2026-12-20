@@ -114,6 +114,8 @@ scripts/wpc-push.ps1
 .config/uwsm
 .config/fontconfig
 .ssh
+# gpg-agent config (pinentry-qt path is Arch-specific; the Windows Gpg4win setup is untracked).
+.gnupg
 {{ end }}
 
 {{ if eq .machine_kind "t14" }}

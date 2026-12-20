@@ -5,6 +5,26 @@ dotfiles repo. Kept separate from `README.md` so the README stays a clean curren
 reference and this file stays the historical "why" record. Referenced from `AGENTS.md` and
 `README.md` so any agent working in this repo picks it up.
 
+## Agent `git push` with a passphrase dialog: gpg-agent for the git key only (2026-12-20)
+
+Goal: any agent harness runs `git push`, the user types the key passphrase in a native dialog.
+
+- **Why it failed first:** `Host github` only matched the alias `github`, not `github.com`, and
+  `IdentityFile` pointed at the private key. ssh opened the file itself, wanted the passphrase, had
+  no tty, fell back to `ssh-askpass` (not installed): `ssh_askpass: exec(/usr/lib/ssh/ssh-askpass)`.
+- **What works:** per-host `IdentityAgent` to gpg-agent's ssh socket, `IdentityFile` set to the `.pub`,
+  `IdentitiesOnly yes`, `Host github github.com`. The global agent stays `ssh-tpm-agent`, which keeps
+  serving the TPM key and forwards `ssh-add` keys to OpenSSH's agent.
+- **`pinentry-qt` gotcha:** `/usr/bin/pinentry-qt` was missing `libKF6WindowSystem.so.6`
+  (`ldd /usr/bin/pinentry-qt | grep 'not found'`). gpg-agent logged `can't connect to the PIN entry
+  module ... End of file` and `ssh-add` printed `agent refused operation`. Fix:
+  `sudo pacman -S kwindowsystem`. Journal: `journalctl --user -u gpg-agent`.
+- **Don't tick "save in password manager":** pinentry uses libsecret, which stores in GNOME Keyring
+  (`Default_keyring`, auto-unlocked at login on Omarchy). A saved passphrase removes the prompt.
+- **`chezmoi edit` on the encrypted ssh config:** `$VISUAL` (nvim) beats `$EDITOR`. A scripted edit
+  needs both set, or nvim opens and the command hangs. Do not use `chezmoi add --encrypt` here while
+  the live and source `Host vps` `IdentityFile` lines differ, it would overwrite the source.
+
 ## t14 merged into main: pre-t14 snapshot hashes (2026-12-05)
 
 The t14 branch (Omarchy/Hyprland work, 85 commits) was merged into `main` as `03308e8`
