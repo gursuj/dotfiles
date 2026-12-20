@@ -74,8 +74,7 @@ o.bind("SUPER + CTRL + SHIFT + TAB", "Previous workspace", hl.dsp.focus({ worksp
 o.rebind("SUPER + SHIFT + SLASH", "Keybindings", "omarchy menu keybindings")
 
 -- Password manager on SUPER+COMMA (Omarchy's 1Password bind was on SHIFT+SLASH).
--- Opens the Firefox extension's vault as its own window (bitwarden-popout, falls
--- back to the web vault) rather than the native app, so one vault, one session.
+-- Opens the web vault (vault.bitwarden.com) as its own floating window
 o.bind("SUPER + COMMA", "Bitwarden", o.launch("bitwarden-popout"))
 
 ---------------------------------------------------------------
