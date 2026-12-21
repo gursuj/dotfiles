@@ -1,0 +1,22 @@
+#!/bin/bash
+# One-off root install for omarchy-hdmi-force-watch: helper in /usr/local/bin plus a
+# sudoers drop-in allowing only `on` and `detect`. Outside $HOME, so not chezmoi-managed.
+# Re-run after a reinstall. Undo: sudo rm /usr/local/bin/omarchy-hdmi-force /etc/sudoers.d/omarchy-hdmi-force
+set -e
+user=${SUDO_USER:-$USER}
+sudo tee /usr/local/bin/omarchy-hdmi-force >/dev/null <<'HELPER'
+#!/bin/bash
+# usage: omarchy-hdmi-force on|detect  (glob the card number: it can move between boots)
+case "$1" in on|detect) ;; *) exit 2 ;; esac
+for c in /sys/class/drm/card*-HDMI-A-1; do
+  [ -w "$c/status" ] && echo "$1" >"$c/status"
+done
+# Forcing sends no hotplug uevent, so Hyprland would never rescan.
+udevadm trigger --action=change --subsystem-match=drm
+HELPER
+sudo chmod 755 /usr/local/bin/omarchy-hdmi-force
+printf '%s ALL=(root) NOPASSWD: /usr/local/bin/omarchy-hdmi-force on, /usr/local/bin/omarchy-hdmi-force detect\n' "$user" |
+  sudo tee /etc/sudoers.d/omarchy-hdmi-force >/dev/null
+sudo chmod 440 /etc/sudoers.d/omarchy-hdmi-force
+sudo visudo -cf /etc/sudoers.d/omarchy-hdmi-force
+echo installed

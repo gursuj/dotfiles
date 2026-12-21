@@ -93,6 +93,8 @@ scripts/wpc-push.ps1
 .local/bin/omarchy-idle
 .config/systemd/user/swayidle.service
 .local/bin/omarchy-hdmi-lockguard
+.local/bin/omarchy-hdmi-wake
+.local/bin/omarchy-hdmi-force-install
 .config/omarchy
 # Metrolist Omarchy-block workaround (bwrap launcher, fake os-release, desktop entries) --
 # see learnings.md. Desktop/Omarchy only.

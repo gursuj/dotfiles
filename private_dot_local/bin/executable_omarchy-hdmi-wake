@@ -1,0 +1,44 @@
+#!/bin/bash
+# Wake a standby BenQ on HDMI-A-1: it pulses HPD every ~3s in standby, so Hyprland adds and
+# removes the output without ever holding a modeset. Force the connector on for ~10s (plus a
+# uevent, done by the root helper), then release with `detect`: an awake monitor holds HPD
+# high and stays, an unplugged one drops out. The force is short, so it can't race lid close.
+# Triggers: first `monitoradded` for HDMI-A-1 on Hyprland's socket2, and resume from suspend.
+# Needs omarchy-hdmi-force-install (root helper + sudoers). See learnings.md (2026-12-21).
+
+helper=/usr/local/bin/omarchy-hdmi-force
+OUT="${HDMI_WAKE_OUT:-HDMI-A-1}"
+rt="${XDG_RUNTIME_DIR:-/tmp}"
+exec 9>"$rt/omarchy-hdmi-wake.lock"
+flock -n 9 || exit 0
+
+lid_closed() { grep -qs closed /proc/acpi/button/lid/*/state; }
+
+# One pulse at a time; events during the force and the cooldown are dropped (flock -n).
+# fd 8 holds that lock; children close it (8>&-) so they can't outlive a killed pulse.
+pulse() {
+  (
+    flock -n 8 || exit 0
+    lid_closed && exit 0
+    sudo -n "$helper" on 8>&- 9>&- >/dev/null 2>&1
+    sleep 10 8>&- 9>&-
+    sudo -n "$helper" detect 8>&- 9>&- >/dev/null 2>&1
+    sleep 15 8>&- 9>&-
+  ) 8>"$rt/omarchy-hdmi-wake.pulse" &
+}
+
+trap 'kill $(jobs -p) 2>/dev/null' EXIT
+
+# Resume: logind PrepareForSleep(false).
+gdbus monitor --system --dest org.freedesktop.login1 9>&- 2>/dev/null |
+  while read -r l; do
+    case $l in *PrepareForSleep*false*) sleep 2 9>&-; pulse ;; esac
+  done &
+
+# Plug-in or standby pulse.
+sock="$rt/hypr/$HYPRLAND_INSTANCE_SIGNATURE/.socket2.sock"
+socat -u "UNIX-CONNECT:$sock" - 9>&- |
+  while read -r l; do
+    [ "$l" = "monitoradded>>$OUT" ] && pulse
+  done
+wait

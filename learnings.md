@@ -1436,3 +1436,31 @@ The 40 px `reserved.bottom` on the BenQ GW2270 used to sit on the `HDMI-A-1` rul
   state file now, and `hypr/monitors.lua` is never written by Omarchy.
 - `chezmoi apply` warning "config file template has changed" = `~/.config/chezmoi/chezmoi.toml`
   older than `.chezmoi.toml.tmpl`. `chezmoi init` regenerates it. Harmless.
+
+## BenQ in standby never wakes on HDMI: forced connector + uevent (2026-12-21)
+
+Symptom: monitor already plugged in and asleep (orange LED), Hyprland never shows HDMI-A-1;
+only a monitor power cycle fixes it. Not the lock loop of #13812/#18689 (lock was off).
+
+- **Cause:** the BenQ drops/pulses HPD every ~3-4s in standby. socket2 showed
+  `monitoradded`+`monitorremoved` pairs in the same second, so no modeset ever holds. Kernel
+  7.3.6 -> 7.3.8 did not change it; `amdgpu.hdmi_hpd_debounce_delay_ms` already failed (see 11-16).
+- **Test that worked:** `echo on > /sys/class/drm/card1-HDMI-A-1/status` (root) **then**
+  `sudo udevadm trigger --action=change --subsystem-match=drm`. The force alone sends no
+  hotplug uevent, so Hyprland never rescans and the monitor stays orange.
+- **Cost of forcing:** connector reads `connected` unplugged, so logind sees a dock
+  (HandleLidSwitchDocked=ignore) and `omarchy-system-lid-close` skips lock + suspend on battery.
+  (AC lid close is already ignored via `HandleLidSwitchExternalPower=ignore`.)
+- **Permanent force failed (tested):** `omarchy-hdmi-force-watch` held the force and released it
+  on lid close, but logind decides the dock/suspend question at the instant of closing, before a
+  2s poll can release. Lid close did not suspend; the phantom HDMI output also lingered (mouse
+  and workspaces reached it). Removed.
+- **Implementation now:** `omarchy-hdmi-wake` (autostart). Forces on for ~10s, then `detect`, on
+  the first `monitoradded>>HDMI-A-1` (socket2) and on resume (logind PrepareForSleep false).
+  Awake monitor holds HPD high so it stays; unplugged one drops out. Root helper
+  `/usr/local/bin/omarchy-hdmi-force` + sudoers from `omarchy-hdmi-force-install` (run once;
+  outside $HOME, not tracked). Helper globs `card*-` as the number can move. No kernel param
+  (Omarchy updates can rewrite bootloader cmdline).
+- **Untested/watch:** lid close on battery should suspend (logind rechecks after each event);
+  forced output with a standby monitor may lack EDID, losing the BenQ `desc:` match for the
+  40px reserved strip; lockguard is probably redundant with a forced connector.
