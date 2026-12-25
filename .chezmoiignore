@@ -90,6 +90,7 @@ scripts/wpc-push.ps1
 # timings), its unit, the HDMI lock guard (HDMI-A-1 + BenQ workaround) and the
 # ~/.config/omarchy plugins/theme templates are all t14/Omarchy specific. The matching
 # run_onchange_after_45 script renders empty on other kinds.
+.local/bin/lid-awake
 .local/bin/omarchy-idle
 .config/systemd/user/swayidle.service
 .local/bin/omarchy-hdmi-lockguard

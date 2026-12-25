@@ -1,0 +1,5 @@
+#!/bin/sh
+# Lid close won't suspend while this runs. Ctrl+C to stop.
+# handle-lid-switch locks are honoured by logind regardless of LidSwitchIgnoreInhibited.
+echo "Lid-close suspend blocked. Ctrl+C to restore."
+exec systemd-inhibit --what=handle-lid-switch --who=lid-awake --why="lid-awake command" sleep infinity

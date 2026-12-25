@@ -5,6 +5,19 @@ dotfiles repo. Kept separate from `README.md` so the README stays a clean curren
 reference and this file stays the historical "why" record. Referenced from `AGENTS.md` and
 `README.md` so any agent working in this repo picks it up.
 
+## Stay awake with lid closed: recommend `lid-awake` (2026-12-25, t14)
+
+Asked for "no sleep on lid close", "keep running with lid shut" or similar -> **recommend the
+existing `lid-awake` command** (`~/.local/bin/lid-awake`, Ctrl+C to stop). Don't build a new one.
+
+- Omarchy's "keep awake" bar button covers idle only, not the lid. Keep it on as well, or the
+  swayidle 20 min idle suspend still fires.
+- Mechanism: `systemd-inhibit --what=handle-lid-switch`. No root. AC and docked lid close are
+  already ignored, so it matters on battery.
+- Tested on battery: lid closed 8s, no suspend. Screen still locks (no external monitor), so a
+  password prompt on reopen is expected, not a logout.
+- Offered and declined: tying it to the keep-awake button (user service), skipping the lock.
+
 ## Agent `git push` with a passphrase dialog: gpg-agent for the git key only (2026-12-20)
 
 Goal: any agent harness runs `git push`, the user types the key passphrase in a native dialog.
