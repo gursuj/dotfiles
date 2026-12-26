@@ -1484,3 +1484,21 @@ only a monitor power cycle fixes it. Not the lock loop of #13812/#18689 (lock wa
 bind it, and WebExtensions can't open it. Autoconfig (`dot_config/firefox-tweaks/autoconfig/`)
 adds the `<key>`. To test headless: `MOZ_REMOTE_ALLOW_SYSTEM_ACCESS=1 firefox --marionette`
 on a temp profile (chrome context is refused without it).
+
+## Paseo project icons (2026-12-26)
+
+Custom sidebar icons live in daemon state, not `config.json`, so the modify template can't carry
+them. `private_dot_paseo/set-project-icons.mjs` (t14 only) re-uploads them over the daemon
+websocket (`project.icon.set.request`), using the client lib inside `/opt/Paseo`.
+
+Add or change an icon:
+1. Put a square PNG (256x256 used here) in `~/.paseo/project-icons/`.
+2. Add `"<project root path>": "<file>.png"` to `icons.json` in the same folder.
+3. `ELECTRON_RUN_AS_NODE=1 /opt/Paseo/Paseo ~/.paseo/set-project-icons.mjs`
+
+The folder is local only (project names can be client-related), so back it up before a reinstall.
+Sources: the site's favicon / apple-touch-icon; Claude mark from
+`https://cdn.simpleicons.org/claude/D97757`; games from the `.desktop` entry's `Icon=`.
+Convert with `magick in -resize 256x256 out.png` (SVG: add `-background none -density 2400`).
+Internal API, so a Paseo update can break the script.
+
