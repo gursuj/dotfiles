@@ -1477,3 +1477,10 @@ only a monitor power cycle fixes it. Not the lock loop of #13812/#18689 (lock wa
 - **Untested/watch:** lid close on battery should suspend (logind rechecks after each event);
   forced output with a standby monitor may lack EDID, losing the BenQ `desc:` match for the
   40px reserved strip; lockguard is probably redundant with a forced connector.
+
+## Firefox shortcut for a sidebar with no `<key>` (2026-12-26)
+
+"Tabs from other devices" has no built-in key, so `about:keyboard` / `customKeys.json` can't
+bind it, and WebExtensions can't open it. Autoconfig (`dot_config/firefox-tweaks/autoconfig/`)
+adds the `<key>`. To test headless: `MOZ_REMOTE_ALLOW_SYSTEM_ACCESS=1 firefox --marionette`
+on a temp profile (chrome context is refused without it).
