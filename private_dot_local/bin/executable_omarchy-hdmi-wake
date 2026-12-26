@@ -20,6 +20,8 @@ pulse() {
   (
     flock -n 8 || exit 0
     lid_closed && exit 0
+    # Locked: the lock loop (#13812) re-blanks any lit output, and lockguard owns HDMI until unlock.
+    [ "$(omarchy-shell lock isLocked 8>&- 9>&- 2>/dev/null)" = true ] && exit 0
     sudo -n "$helper" on 8>&- 9>&- >/dev/null 2>&1
     sleep 10 8>&- 9>&-
     sudo -n "$helper" detect 8>&- 9>&- >/dev/null 2>&1

@@ -1477,6 +1477,9 @@ only a monitor power cycle fixes it. Not the lock loop of #13812/#18689 (lock wa
 - **Untested/watch:** lid close on battery should suspend (logind rechecks after each event);
   forced output with a standby monitor may lack EDID, losing the BenQ `desc:` match for the
   40px reserved strip; lockguard is probably redundant with a forced connector.
+- **Skips while locked:** pulse does nothing if `omarchy-shell lock isLocked` is true (#13812 loop;
+  lockguard owns HDMI then). So a resume onto the lock screen gets no wake, and unlock doesn't retry:
+  it relies on the next `monitoradded`. Untested. Monitor still orange after unlock -> check here.
 
 ## Firefox shortcut for a sidebar with no `<key>` (2026-12-26)
 
