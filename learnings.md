@@ -1089,6 +1089,9 @@ WantedBy=suspend.target
   `sudo systemctl start psmouse-resume.service`
 - Not covered: breaks with no suspend. Next time, capture `BTN_TOOL_TRIPLETAP` vs
   `DOUBLETAP` with `evtest` (in `extra`) to see what the pad reports.
+- 2026-12-26: broke, then recovered on its own (no reload, no reboot, nothing run). Cause
+  unknown, no capture taken. Kernel log that day had one `lost synchronization` line from the
+  pad (16:30); link to the break not established.
 
 ## `ch` broke after mise node bump: install to fixed prefix (2026-11-16)
 
