@@ -139,6 +139,8 @@ scripts/wpc-push.ps1
 # WinSCP "Compare Files" extension patched to find WinMerge's per-user install.
 # Only the WPC Windows box uses WinSCP + WinMerge this way.
 AppData/Roaming/WinSCP
+# ClickUp AI writing prefs: ClickUp is WPC work only.
+.claude/clickup-ai-preferences.md
 {{ end }}
 AppData/Roaming/herdr/config.toml
 # Tampermonkey userscripts: tracked here for version history only, never deployed
