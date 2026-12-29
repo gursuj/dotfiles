@@ -360,3 +360,8 @@ if [[ -d $OMARCHY_PATH/default/bash/fns ]]; then
   done
   unset _omarchy_fn
 fi
+{{- if eq .machine_kind "t14" }}
+
+# localwp CLI (Local by Flywheel)
+export PATH="$HOME/.config/Local/bin:$PATH"
+{{- end }}
