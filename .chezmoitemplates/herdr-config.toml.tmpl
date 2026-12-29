@@ -156,9 +156,8 @@ prompt_new_tab_name = false
 # a terminal paste instead while mouse capture is on.
 mouse_capture = true
 
-# zoom flag + clock (main-branch behaviour; the tmux #h host readout was dropped)
-tab_bar_right = [{ type = "zoom" }, { type = "datetime", format = "%H:%M" }]
-tab_bar_right_separator = " · "
+# zoom flag only (no clock; the tmux #h host readout was dropped too)
+tab_bar_right = [{ type = "zoom" }]
 
 # set -g set-titles on / set -g set-titles-string '#h:#W', where tmux's #W was
 # the basename of the pane cwd. This is what Hyprland shows in the group bar,
