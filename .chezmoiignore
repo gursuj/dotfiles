@@ -121,6 +121,24 @@ scripts/wpc-push.ps1
 .gnupg
 {{ end }}
 
+{{ if eq .machine_kind "vps" }}
+## never deploy on the headless vps
+
+# GUI apps on a box with no display: Krita, mpv, Handy, Emacs.
+.config/kritarc
+.config/kritashortcutsrc
+.config/kritadisplayrc
+.config/mpv
+.emacs.d
+.local/share/com.pais.handy
+# cch (Claude Code History) is not installed on the vps.
+.config/cch
+# Firefox-only helper scripts: no browser on the vps.
+scripts/export-firefox-extensions.py
+scripts/sync-extension-shortcuts.py
+scripts/sync-search-engines.py
+{{ end }}
+
 {{ if eq .machine_kind "t14" }}
 ## never deploy on the t14
 

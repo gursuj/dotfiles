@@ -1,4 +1,5 @@
 #!/bin/sh
+{{- if eq .machine_kind "t14" }}
 # run startx if in tty1 & dwm is not already running
 # if [[ "$(tty)" = "/dev/tty1" ]]; then
 # 	pgrep dwm || startx
@@ -47,3 +48,10 @@ export DBUS_SESSION_BUS_ADDRESS="unix:path=${XDG_RUNTIME_DIR}/bus"
 export PATH="$PATH:/home/sujal/.local/bin"
 # disable GTK client side decorations
 export GTK_CSD=0
+
+{{- else }}
+# Headless VPS: nothing laptop-only belongs in a login shell here. Everything
+# above this line is gated to machine_kind == "t14" (ssh-agent spawn per login
+# shell, XDG_RUNTIME_DIR/DBUS, the Omarchy env bootstrap, the old pipx PATH
+# under /home/sujal, GTK_CSD).
+{{- end }}
