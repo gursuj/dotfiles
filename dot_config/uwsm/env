@@ -1,3 +1,6 @@
 # disable GTK client side decorations
 export GTK_CSD=0
 # env = GTK_THEME,Nord
+
+# GTK3 apps open the portal file picker (Folio) instead of the GTK dialog.
+export GTK_USE_PORTAL=1

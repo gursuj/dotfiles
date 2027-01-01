@@ -5,6 +5,13 @@ dotfiles repo. Kept separate from `README.md` so the README stays a clean curren
 reference and this file stays the historical "why" record. Referenced from `AGENTS.md` and
 `README.md` so any agent working in this repo picks it up.
 
+## LocalSend opened the GTK file picker, not Folio (2027-01-01, t14)
+
+- Cause: LocalSend (Flutter `file_selector`) uses `GtkFileChooserNative`. GTK3 only sends that to
+  the portal with `GTK_USE_PORTAL=1`.
+- Fix: `export GTK_USE_PORTAL=1` in `~/.config/uwsm/env`, covers all GTK3 apps. Needs re-login.
+- Apps that call `GtkFileChooserDialog` directly (AnyDesk) keep the GTK dialog.
+
 ## Stay awake with lid closed: recommend `lid-awake` (2026-12-25, t14)
 
 Asked for "no sleep on lid close", "keep running with lid shut" or similar -> **recommend the
