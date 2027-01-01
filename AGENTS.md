@@ -14,6 +14,10 @@ repo root with no `dot_` prefix — chezmoi's naming convention would otherwise 
 dotfiles to deploy, so all five are listed in `.chezmoiignore`. Add any future root-level
 doc file there too, or it'll get applied somewhere it shouldn't.
 
+## Git
+
+Commit directly to `main` in this repo, no feature branches. Still commit or push only when asked.
+
 ## Omarchy-owned hypr entry point (`dot_config/hypr/hyprland.lua`)
 
 Tracked in full. It is Omarchy's shipped template
