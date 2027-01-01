@@ -539,7 +539,7 @@ personal lines (tracked from 2026-11-29; see AGENTS.md for the upstream-diff rou
   `shell.toml`) and leaves `~/.config/omarchy/{shell.json,shell.toml}` and every tracked hypr
   file alone — verified by mtimes after a theme switch.
 - `omarchy toggle nightlight` pokes `hyprctl hyprsunset temperature` directly, so a manual
-  toggle lasts until the next timed profile boundary (17:30 / 07:00 in `hyprsunset.conf`),
+  toggle lasts until the next timed profile boundary (17:30 / 08:00 in `hyprsunset.conf`),
   which re-applies itself.
 - Web apps launched by `omarchy-launch-webapp` **require a Chromium-family browser** (it falls
   back to `chromium.desktop` when the default browser is Firefox), so the Google/Discord/
